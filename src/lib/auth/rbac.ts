@@ -35,6 +35,13 @@ export const PERMISSIONS = [
   'media:write',
   // Deleting library uploads, only ones nothing refers to. Admin only.
   'media:delete',
+  // Vacancies on /careers: write, publish, order, closing dates. Admin and
+  // editor; deleting is admin-only, enforced by the route.
+  'careers:write',
+  // Job applications and their CVs: read, download, change status and notes,
+  // delete. Admin only by default, because a CV is sensitive personal data;
+  // grant it per user (users.permissions) to the hiring team.
+  'applications:read',
   'forms:read',
   'forms:moderate',
   'users:read',
@@ -65,6 +72,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'downloads:write',
     'gallery:write',
     'media:write',
+    'careers:write',
     'forms:read',
   ],
   // Read-only dashboard access for CoBuilt stakeholders.
