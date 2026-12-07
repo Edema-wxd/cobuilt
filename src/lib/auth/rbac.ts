@@ -30,6 +30,9 @@ export const PERMISSIONS = [
   'downloads:write',
   // Image gallery albums and their images, uploads included.
   'gallery:write',
+  // The media library: every image already on the site, offered by each
+  // image field in the console, and uploads into it.
+  'media:write',
   'forms:read',
   'forms:moderate',
   'users:read',
@@ -59,6 +62,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'videos:write',
     'downloads:write',
     'gallery:write',
+    'media:write',
     'forms:read',
   ],
   // Read-only dashboard access for CoBuilt stakeholders.

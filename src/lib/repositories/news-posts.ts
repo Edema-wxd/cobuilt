@@ -414,23 +414,6 @@ export async function slugIsFree(slug: string): Promise<boolean> {
   return !row?.taken;
 }
 
-export async function recordImage(input: {
-  fileKey: string;
-  url: string;
-  name: string;
-  sizeBytes: number;
-  uploadedBy: string;
-}): Promise<{ id: string; url: string }> {
-  const row = await queryOne<{ id: string; url: string }>(
-    `INSERT INTO news_images (file_key, url, name, size_bytes, uploaded_by)
-     VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (file_key) DO UPDATE SET url = EXCLUDED.url
-     RETURNING id, url`,
-    [input.fileKey, input.url, input.name, input.sizeBytes, input.uploadedBy],
-  );
-  return row!;
-}
-
 /** How many live articles each stored category holds, for the index's filters. */
 export async function categoryCounts(): Promise<{ category: string; count: number }[]> {
   const { rows } = await query<{ category: string | null; count: string }>(

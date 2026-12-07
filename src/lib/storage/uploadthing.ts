@@ -83,17 +83,17 @@ export async function authoriseDocumentUpload(
   return { userId: auth.userId };
 }
 
-/** Article images (docs/news-publishing.md): the browser checks these first too. */
-export const NEWS_IMAGE_UPLOAD = {
+/** Media library images (docs/media-library.md): the browser checks these first too. */
+export const LIBRARY_IMAGE_UPLOAD = {
   maxFileBytes: 4 * 1024 * 1024,
   mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
   extensions: ['jpg', 'jpeg', 'png', 'webp'],
 } as const;
 
-const NEWS_IMAGE_LIMIT = { maxFileSize: '4MB', maxFileCount: 1 } as const;
+const LIBRARY_IMAGE_LIMIT = { maxFileSize: '4MB', maxFileCount: 1 } as const;
 
-/** The middleware for the `newsImage` route. Exported for its tests. */
-export async function authoriseNewsImageUpload(
+/** The middleware for the `libraryImage` route. Exported for its tests. */
+export async function authoriseLibraryImageUpload(
   authorization: string | null | undefined,
   files: ReadonlyArray<{ name: string; size: number; type: string }>,
 ): Promise<{ userId: string }> {
@@ -107,16 +107,16 @@ export async function authoriseNewsImageUpload(
     throw new UploadThingError('Your session has expired. Sign in again.');
   }
 
-  const allowed = (auth.role === 'admin' || auth.role === 'editor') && auth.permissions.has('news:write');
+  const allowed = (auth.role === 'admin' || auth.role === 'editor') && auth.permissions.has('media:write');
   if (!allowed) throw new UploadThingError('Your role does not allow this.');
 
   for (const file of files) {
     const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
-    const extensionOk = (NEWS_IMAGE_UPLOAD.extensions as readonly string[]).includes(extension);
-    const typeOk = (NEWS_IMAGE_UPLOAD.mimeTypes as readonly string[]).includes(file.type);
+    const extensionOk = (LIBRARY_IMAGE_UPLOAD.extensions as readonly string[]).includes(extension);
+    const typeOk = (LIBRARY_IMAGE_UPLOAD.mimeTypes as readonly string[]).includes(file.type);
     if (!extensionOk || !typeOk) throw new UploadThingError('Use a PNG, JPEG or WebP image.');
-    if (file.size > NEWS_IMAGE_UPLOAD.maxFileBytes) {
-      throw new UploadThingError(`The image is over ${NEWS_IMAGE_UPLOAD.maxFileBytes / 1024 / 1024} MB.`);
+    if (file.size > LIBRARY_IMAGE_UPLOAD.maxFileBytes) {
+      throw new UploadThingError(`The image is over ${LIBRARY_IMAGE_UPLOAD.maxFileBytes / 1024 / 1024} MB.`);
     }
   }
 
@@ -223,18 +223,19 @@ export const uploadRouter = {
     }),
 
   /**
-   * Images for articles: covers, social images and figures in the body
-   * (docs/news-publishing.md). PNG, JPEG and WebP up to 4 MB; never SVG, which
-   * can carry script. Registered afterwards with POST /api/admin/news/images.
+   * Images for the media library (docs/media-library.md), used by every image
+   * field in the console: article covers and figures, project, portrait and
+   * thumbnail images. PNG, JPEG and WebP up to 4 MB; never SVG, which can
+   * carry script. Registered afterwards with POST /api/admin/media.
    */
-  newsImage: f({
-    'image/jpeg': NEWS_IMAGE_LIMIT,
-    'image/png': NEWS_IMAGE_LIMIT,
-    'image/webp': NEWS_IMAGE_LIMIT,
+  libraryImage: f({
+    'image/jpeg': LIBRARY_IMAGE_LIMIT,
+    'image/png': LIBRARY_IMAGE_LIMIT,
+    'image/webp': LIBRARY_IMAGE_LIMIT,
   })
-    .middleware(({ req, files }) => authoriseNewsImageUpload(req.headers.authorization, files))
+    .middleware(({ req, files }) => authoriseLibraryImageUpload(req.headers.authorization, files))
     .onUploadComplete(({ metadata, file }) => {
-      logger.info('Article image uploaded', { userId: metadata.userId, key: file.key });
+      logger.info('Library image uploaded', { userId: metadata.userId, key: file.key });
     }),
 } satisfies FileRouter;
 

@@ -38,6 +38,7 @@ import {
   type Publication,
 } from '../../form-kit';
 import { STATUS_LABELS, linkText, publicationText, type AdminProject } from './project-list';
+import { LibraryButton } from '../media/library';
 
 /**
  * Create and edit a project — `POST /api/projects`, `PUT` and `DELETE
@@ -496,7 +497,7 @@ function ProjectForm({
         </FormSection>
 
         <FormSection title="Media">
-          <UrlField id="p-image" label="Featured image" value={form.featuredImageUrl} onChange={(v) => set('featuredImageUrl', v)} />
+          <UrlField id="p-image" label="Featured image" value={form.featuredImageUrl} onChange={(v) => set('featuredImageUrl', v)} image />
           <UrlField id="p-brochure" label="Brochure (PDF)" value={form.brochureUrl} onChange={(v) => set('brochureUrl', v)} />
           <Field id="p-videos" label="Timeline videos" optional hint="One web address per line, in the order they should play. Photo albums are attached in Gallery.">
             <textarea
@@ -582,7 +583,7 @@ function ProjectForm({
               aria-describedby="p-meta-description-hint"
             />
           </Field>
-          <UrlField id="p-og" label="Sharing image" value={form.openGraphImageUrl} onChange={(v) => set('openGraphImageUrl', v)} />
+          <UrlField id="p-og" label="Sharing image" value={form.openGraphImageUrl} onChange={(v) => set('openGraphImageUrl', v)} image />
           <UrlField id="p-canonical" label="Canonical address" value={form.canonicalUrl} onChange={(v) => set('canonicalUrl', v)} />
         </FormSection>
 
@@ -695,12 +696,16 @@ function UrlField({
   label,
   value,
   onChange,
+  image = false,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** An image address: offers the media library and shows a preview. */
+  image?: boolean;
 }) {
+  const preview = image && /^https:\/\//.test(value.trim()) ? value.trim() : null;
   return (
     <Field id={id} label={label} optional>
       <input
@@ -713,6 +718,14 @@ function UrlField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
+      {image ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {preview ? (
+            <img className="h-16 w-24 border border-zinc-300 bg-line object-cover" src={preview} alt="" />
+          ) : null}
+          <LibraryButton httpsOnly onPick={(picked) => onChange(picked.url)} />
+        </div>
+      ) : null}
     </Field>
   );
 }

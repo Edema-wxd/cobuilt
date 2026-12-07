@@ -85,8 +85,11 @@ get ids and build the "On this page" list. The headline is the page's one
 
 ## Images
 
-Uploaded through UploadThing's `newsImage` route: PNG, JPEG or WebP, up to
-4 MB, `news:write` only. Each upload is recorded in `news_images`.
+Uploaded into the media library (docs/media-library.md) through UploadThing's
+`libraryImage` route: PNG, JPEG or WebP, up to 4 MB. "From library" on the
+body toolbar, the cover and the social image picks one already on the site
+instead; a picked cover brings its description with it when the field is
+empty.
 
 ## Database
 

@@ -42,4 +42,10 @@ describe('insertImage', () => {
     expect(edit.value).toBe('Para.\n\n![Describe the image](https://utfs.io/f/a.jpg)\n\n');
     expect(edit.value.slice(edit.selection.start, edit.selection.end)).toBe('Describe the image');
   });
+
+  it('reuses a known description, without brackets that would end it early', () => {
+    const edit = insertImage('', 0, 'https://utfs.io/f/a.jpg', ' Site [phase 2]\nfrom above ');
+    expect(edit.value).toBe('![Site phase 2 from above](https://utfs.io/f/a.jpg)\n\n');
+    expect(edit.value.slice(edit.selection.start, edit.selection.end)).toBe('Site phase 2 from above');
+  });
 });

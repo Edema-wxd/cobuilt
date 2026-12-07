@@ -32,6 +32,7 @@ import {
   textarea,
 } from '../../../../form-kit';
 import { linkText } from '../../project-list';
+import { LibraryButton } from '../../../media/library';
 
 /**
  * Project Passport™ milestones — `GET /api/projects/[id]/passport` with
@@ -515,6 +516,16 @@ function MilestoneForm({
             disabled={saving}
             onChange={(event) => set('photoUrls', event.target.value)}
             aria-describedby="m-photos-hint"
+          />
+          <LibraryButton
+            className={`${btnSmall} self-start`}
+            label="Add from library"
+            httpsOnly
+            disabled={saving}
+            onPick={(image) => {
+              const current = form.photoUrls.split('\n').map((line) => line.trim()).filter(Boolean);
+              if (!current.includes(image.url)) set('photoUrls', [...current, image.url].join('\n'));
+            }}
           />
         </Field>
 

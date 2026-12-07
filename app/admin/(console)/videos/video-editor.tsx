@@ -45,6 +45,7 @@ import {
 } from '../../form-kit';
 import { linkText, type AdminProject } from '../projects/project-list';
 import { publishedText } from './video-list';
+import { LibraryButton } from '../media/library';
 
 /**
  * Add and edit a video — `POST /api/admin/videos`, `PATCH` and `DELETE
@@ -433,6 +434,11 @@ function VideoForm({
               onChange={(event) => set('thumbnailUrl', event.target.value)}
               aria-describedby="v-thumbnail-hint"
               aria-invalid={thumbnailInvalid || undefined}
+            />
+            <LibraryButton
+              className={`${btnSmall} self-start`}
+              httpsOnly
+              onPick={(image) => set('thumbnailUrl', image.url)}
             />
           </Field>
           {thumbnailInvalid ? (

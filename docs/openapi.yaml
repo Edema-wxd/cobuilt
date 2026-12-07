@@ -1207,20 +1207,59 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
-  /api/admin/news/images:
+  /api/admin/media:
+    get:
+      tags: [Admin]
+      summary: The media library
+      description: |
+        Every image already on the site, one entry per address, newest use
+        first: uploads, gallery photographs, article and project images,
+        portraits, passport photographs and video and tour thumbnails, each
+        with where it is used. 24 a page. Requires `media:write`.
+      parameters:
+        - { name: q,    in: query, description: Searches addresses, descriptions and where each is used, schema: { type: string, maxLength: 200 } }
+        - { name: kind, in: query, schema: { type: string, enum: [upload, gallery, news, project, leadership, passport, video, tour] } }
+        - { name: https, in: query, description: '`1` leaves out site paths', schema: { type: string, enum: ['0', '1'] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: A page of images
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        url:        { type: string }
+                        alt:        { type: [string, 'null'] }
+                        lastUsedAt: { type: string, format: date-time }
+                        uses:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              kind:  { type: string }
+                              label: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [Admin]
-      summary: Record an uploaded article image
+      summary: Record an image uploaded to the library
       description: |
-        Called after the `newsImage` upload completes. Confirms the file with
-        storage, records it and returns its address. Requires `news:write`.
+        Called after the `libraryImage` upload completes. Confirms the file
+        with storage, records it and returns its address. Requires
+        `media:write`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [fileKey]
+              required: [fileKey, name]
               properties:
                 fileKey: { type: string }
                 name:    { type: string }
@@ -1232,6 +1271,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  id:  { type: string, format: uuid }
                   url: { type: string, format: uri }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '403': { $ref: '#/components/responses/Forbidden' }

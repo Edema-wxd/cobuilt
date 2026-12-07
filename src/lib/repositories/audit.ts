@@ -117,7 +117,7 @@ export const AUDIT_ACTIONS = {
   NEWS_SCHEDULED: 'news.scheduled',
   NEWS_UNPUBLISHED: 'news.unpublished',
   NEWS_IMPORTED: 'news.imported',
-  NEWS_IMAGE_UPLOADED: 'news.image.uploaded',
+  MEDIA_IMAGE_UPLOADED: 'media.image.uploaded',
   LEADER_CREATED: 'leadership.created',
   LEADER_UPDATED: 'leadership.updated',
   LEADER_DELETED: 'leadership.deleted',

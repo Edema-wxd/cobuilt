@@ -1,47 +1,25 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { genUploader } from 'uploadthing/client';
-import type { UploadRouter } from '@/lib/storage/uploadthing';
 import { applyFormat, insertImage } from '@/lib/news/format';
 import type { Edit, Format } from '@/lib/news/format';
 import type { RenderedPost } from '@/lib/news/markdown';
 import { LIMITS } from '@/lib/news/post';
-import { ApiFailure, api, authHeaders } from '../../auth-client';
+import { ApiFailure } from '../../auth-client';
+import { LibraryButton, uploadLibraryImage } from '../media/library';
 import { muted } from '../../kit';
 import { textarea } from '../../form-kit';
 
 /**
  * The article body: Write and Preview tabs, a Markdown toolbar with
- * shortcuts, and images and .md files dropped onto it (docs/news-publishing.md).
+ * shortcuts, images uploaded, chosen from the media library or dropped onto it,
+ * and .md files dropped onto it (docs/news-publishing.md).
  *
  * Toolbar edits go through `document.execCommand('insertText')` so they land
  * on the textarea's own undo stack and ⌘Z takes them back. It is deprecated,
  * and still the only way to do that; where it is missing the value is set
  * directly, and undo skips that step.
  */
-
-const { uploadFiles } = genUploader<UploadRouter>({ package: 'uploadthing' });
-
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const IMAGE_MAX = 4 * 1024 * 1024;
-
-/** Uploads an image for an article and returns its address. Checks type and size first. */
-export async function uploadArticleImage(file: File): Promise<string> {
-  if (!IMAGE_TYPES.includes(file.type)) throw new ApiFailure(0, 'Use a PNG, JPEG or WebP image. SVG is not accepted.');
-  if (file.size > IMAGE_MAX) throw new ApiFailure(0, 'The image is over 4 MB. Export a smaller copy.');
-  let uploaded;
-  try {
-    uploaded = await uploadFiles('newsImage', { files: [file], headers: await authHeaders() });
-  } catch (failure) {
-    const text = failure instanceof Error ? failure.message : '';
-    throw new ApiFailure(0, text || 'The upload failed. Check your connection, then try again.');
-  }
-  const key = uploaded[0]?.key;
-  if (!key) throw new ApiFailure(0, 'Storage did not return the file.');
-  const image = await api<{ url: string }>('/api/admin/news/images', { method: 'POST', json: { fileKey: key, name: file.name } });
-  return image.url;
-}
 
 const TOOLS: { format: Format; label: string; title: string }[] = [
   { format: 'h2', label: 'H2', title: 'Section heading (##)' },
@@ -123,7 +101,7 @@ export default function MarkdownField({
     setError(null);
     setUploading(true);
     try {
-      const url = await uploadArticleImage(file);
+      const url = await uploadLibraryImage(file);
       // At the cursor as it is now: the editor may have kept typing.
       const element = area.current;
       const at = element ? element.selectionStart : value.length;
@@ -204,8 +182,18 @@ export default function MarkdownField({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => imagePicker.current?.click()}
           >
-            {uploading ? 'Uploading…' : 'Image'}
+            {uploading ? 'Uploading…' : 'Upload image'}
           </button>
+          <LibraryButton
+            className={toolButton}
+            label="From library"
+            onPick={(image) => {
+              // At the cursor as it was when the library opened.
+              const element = area.current;
+              const at = element ? element.selectionStart : value.length;
+              apply(insertImage(element?.value ?? value, at, image.url, image.alt));
+            }}
+          />
           <input
             ref={imagePicker}
             type="file"

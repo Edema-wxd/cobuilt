@@ -31,7 +31,9 @@ import {
   smallInput,
   smallTextarea,
 } from './editor-parts';
-import MarkdownField, { uploadArticleImage } from './markdown-field';
+import MarkdownField from './markdown-field';
+import { LibraryButton, uploadLibraryImage } from '../media/library';
+import type { LibraryImage } from '../media/library';
 import { CATEGORY_LABELS, STATE_TONE, categoryLabel, downloadText } from './news-list';
 
 /**
@@ -249,7 +251,7 @@ function ArticleForm({
     setCoverBusy(key);
     setMessage(null);
     try {
-      set(key, await uploadArticleImage(file));
+      set(key, await uploadLibraryImage(file));
     } catch (failure) {
       setMessage({ text: failure instanceof ApiFailure ? failure.message : 'The upload failed.', bad: true });
     } finally {
@@ -751,6 +753,11 @@ function ArticleForm({
               busy={coverBusy === 'coverUrl'}
               onChange={(value) => set('coverUrl', value)}
               onUpload={(file) => void uploadInto('coverUrl', file)}
+              onPick={(image) => {
+                set('coverUrl', image.url);
+                // A description written for it elsewhere is a good start.
+                if (image.alt && !form.coverAlt.trim()) set('coverAlt', image.alt);
+              }}
             />
             <CountedField
               id="n-cover-alt"
@@ -796,6 +803,7 @@ function ArticleForm({
               busy={coverBusy === 'ogImageUrl'}
               onChange={(value) => set('ogImageUrl', value)}
               onUpload={(file) => void uploadInto('ogImageUrl', file)}
+              onPick={(image) => set('ogImageUrl', image.url)}
             />
             <SocialPreview
               image={form.ogImageUrl}
@@ -941,6 +949,7 @@ function ImageField({
   busy,
   onChange,
   onUpload,
+  onPick,
 }: {
   id: string;
   label: string;
@@ -949,10 +958,11 @@ function ImageField({
   busy: boolean;
   onChange: (value: string) => void;
   onUpload: (file: File) => void;
+  onPick: (image: LibraryImage) => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
   return (
-    <CountedField id={id} label={label} hint={hint ?? 'Upload a PNG, JPEG or WebP up to 4 MB, or paste an https address.'}>
+    <CountedField id={id} label={label} hint={hint ?? 'Upload a PNG, JPEG or WebP up to 4 MB, choose one already on the site, or paste an https address.'}>
       {value ? (
         // A preview of the address as typed.
         <img src={value} alt="" className="aspect-[16/9] w-full border border-line object-cover" />
@@ -971,6 +981,7 @@ function ImageField({
         <button className={btnSmall} type="button" disabled={busy} onClick={() => picker.current?.click()}>
           {busy ? 'Uploading…' : 'Upload'}
         </button>
+        <LibraryButton label="From library" disabled={busy} onPick={onPick} />
         {value ? (
           <button className={btnSmall} type="button" onClick={() => onChange('')}>
             Remove

@@ -28,6 +28,7 @@ import {
   withQuery,
   type Page,
 } from '../../kit';
+import { LibraryButton } from '../media/library';
 
 /**
  * 3D tours per project — `GET /api/projects/[idOrSlug]/tours` (drafts
@@ -669,6 +670,12 @@ function TourForm({
             value={thumbnailUrl}
             disabled={busy}
             onChange={(event) => setThumbnailUrl(event.target.value)}
+          />
+          <LibraryButton
+            className={`${btnSmall} self-start`}
+            httpsOnly
+            disabled={busy}
+            onPick={(image) => setThumbnailUrl(image.url)}
           />
         </div>
 

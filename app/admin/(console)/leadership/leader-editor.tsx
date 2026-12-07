@@ -25,6 +25,7 @@ import {
 import { SOCIAL_LABEL, TIER_LABEL, TIER_ORDER } from '../../../leadership/leadership-shared';
 import { linkText } from '../projects/project-list';
 import type { AdminLeader } from './leadership-list';
+import { LibraryButton } from '../media/library';
 
 /**
  * Create and edit a leadership profile — `POST /api/admin/leadership`,
@@ -401,6 +402,14 @@ function LeaderForm({
               value={form.photoUrl}
               onChange={(event) => set('photoUrl', event.target.value)}
               aria-describedby="l-photo-hint"
+            />
+            <LibraryButton
+              className={`${btnSmall} self-start`}
+              httpsOnly
+              onPick={(image) => {
+                set('photoUrl', image.url);
+                if (image.alt && !form.photoAlt.trim()) set('photoAlt', image.alt);
+              }}
             />
           </Field>
           {preview ? (

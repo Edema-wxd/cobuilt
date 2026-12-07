@@ -76,10 +76,11 @@ export function applyFormat(value: string, sel: Selection, format: Format): Edit
 }
 
 /** An uploaded image on a line of its own, with its description selected to be written. */
-export function insertImage(value: string, at: number, url: string): Edit {
+export function insertImage(value: string, at: number, url: string, description?: string | null): Edit {
   const before = value.slice(0, at);
   const lead = before === '' || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
-  const alt = 'Describe the image';
+  // A known description is reused; brackets would end the alt text early.
+  const alt = description?.replace(/[[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Describe the image';
   const snippet = `${lead}![${alt}](${url})\n\n`;
   const next = before + snippet + value.slice(at);
   const start = at + lead.length + 2;
