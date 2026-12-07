@@ -46,7 +46,7 @@ export interface MediaJobData {
 }
 
 export interface MaintenanceJobData {
-  action: 'purge-expired-data' | 'rebuild-search-index';
+  action: 'purge-expired-data' | 'rebuild-search-index' | 'purge-deleted-media';
 }
 
 declare global {

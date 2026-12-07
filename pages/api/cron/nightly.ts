@@ -13,7 +13,8 @@ import { runMaintenance } from '@/lib/queues/processors';
  *
  * Replaces the worker's schedulers on serverless hosting: the NDPA retention
  * purge (§11), the search index rebuild (§6), and a pass over the queues for
- * jobs whose retry backoff has elapsed or whose function was cut off mid-job.
+ * jobs whose retry backoff has elapsed or whose function was cut off mid-job,
+ * and the removal of library images deleted more than a day ago.
  * Vercel authenticates the call with `Authorization: Bearer $CRON_SECRET`.
  */
 
@@ -57,6 +58,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   await runMaintenance('purge-expired-data');
   await runMaintenance('rebuild-search-index');
+  try {
+    // Library images deleted more than a day ago (docs/media-library.md).
+    await runMaintenance('purge-deleted-media');
+  } catch (error) {
+    logger.error('Removing deleted library images failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    reportError(error, { source: 'nightly-media-purge' });
+  }
 
   logger.info('Nightly maintenance complete', { queues, durationMs: Date.now() - startedAt });
   return res.status(200).json({ ok: true, queues, durationMs: Date.now() - startedAt });

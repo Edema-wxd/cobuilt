@@ -33,6 +33,11 @@ const IMAGE_MAX = 4 * 1024 * 1024;
 
 /** Uploads an image into the library and returns its address. Checks type and size first. */
 export async function uploadLibraryImage(file: File): Promise<string> {
+  return (await uploadToLibrary(file)).url;
+}
+
+/** As uploadLibraryImage, with the library record's id. */
+async function uploadToLibrary(file: File): Promise<{ id: string; url: string }> {
   if (!IMAGE_TYPES.includes(file.type)) throw new ApiFailure(0, 'Use a PNG, JPEG or WebP image. SVG is not accepted.');
   if (file.size > IMAGE_MAX) throw new ApiFailure(0, 'The image is over 4 MB. Export a smaller copy.');
   let uploaded;
@@ -44,8 +49,7 @@ export async function uploadLibraryImage(file: File): Promise<string> {
   }
   const key = uploaded[0]?.key;
   if (!key) throw new ApiFailure(0, 'Storage did not return the file.');
-  const image = await api<{ url: string }>('/api/admin/media', { method: 'POST', json: { fileKey: key, name: file.name } });
-  return image.url;
+  return api<{ id: string; url: string }>('/api/admin/media', { method: 'POST', json: { fileKey: key, name: file.name } });
 }
 
 function failureText(failure: unknown, fallback: string): string {
@@ -122,8 +126,14 @@ export function LibraryBrowser({ httpsOnly = false, selectedUrl, onSelect, onUpl
     setUploadError(null);
     setUploading(true);
     try {
-      const url = await uploadLibraryImage(file);
-      onUploaded({ url, alt: null, uses: [{ kind: 'upload', label: file.name }], lastUsedAt: new Date().toISOString() });
+      const { id, url } = await uploadToLibrary(file);
+      onUploaded({
+        url,
+        alt: null,
+        uses: [{ kind: 'upload', label: file.name }],
+        lastUsedAt: new Date().toISOString(),
+        uploadId: id,
+      });
     } catch (failure) {
       setUploadError(failureText(failure, 'The upload failed.'));
     } finally {

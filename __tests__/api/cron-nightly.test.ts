@@ -52,6 +52,7 @@ describe('GET /api/cron/nightly', () => {
     expect(drainQueue).toHaveBeenCalledWith('search-index', expect.anything());
     expect(runMaintenance).toHaveBeenCalledWith('purge-expired-data');
     expect(runMaintenance).toHaveBeenCalledWith('rebuild-search-index');
+    expect(runMaintenance).toHaveBeenCalledWith('purge-deleted-media');
   });
 
   it('still runs the retention purge when Redis is unavailable', async () => {

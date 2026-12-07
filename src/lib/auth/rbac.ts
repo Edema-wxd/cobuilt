@@ -33,6 +33,8 @@ export const PERMISSIONS = [
   // The media library: every image already on the site, offered by each
   // image field in the console, and uploads into it.
   'media:write',
+  // Deleting library uploads, only ones nothing refers to. Admin only.
+  'media:delete',
   'forms:read',
   'forms:moderate',
   'users:read',

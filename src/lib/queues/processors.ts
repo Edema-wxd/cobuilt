@@ -93,6 +93,32 @@ export async function processMaintenanceJob(job: Job<MaintenanceJobData>): Promi
 
 /** The maintenance work itself, also run directly by the nightly cron route. */
 export async function runMaintenance(action: MaintenanceJobData['action']): Promise<void> {
+  if (action === 'purge-deleted-media') {
+    // Loaded here: storage is needed only for this one job.
+    const [{ purgeDeletedUploads }, { deleteFile }, audit] = await Promise.all([
+      import('../repositories/media-library'),
+      import('../storage/uploadthing'),
+      import('../repositories/audit'),
+    ]);
+    const result = await purgeDeletedUploads(deleteFile);
+    for (const upload of result.removed) {
+      await audit.record({
+        actorId: null,
+        actorEmail: null,
+        action: audit.AUDIT_ACTIONS.MEDIA_IMAGE_PURGED,
+        entityType: 'media_image',
+        entityId: upload.id,
+        changes: { name: upload.name, url: upload.url },
+      });
+    }
+    logger.info('Deleted library images removed', {
+      removed: result.removed.length,
+      restoredBecauseInUse: result.restored.map((u) => u.url),
+      storageRefused: result.failed.map((u) => u.fileKey),
+    });
+    return;
+  }
+
   if (action === 'rebuild-search-index') {
     for (const index of ['projects', 'news', 'faqs'] as const) {
       const count = await reindexAll(index);

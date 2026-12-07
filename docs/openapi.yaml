@@ -1238,6 +1238,7 @@ paths:
                         url:        { type: string }
                         alt:        { type: [string, 'null'] }
                         lastUsedAt: { type: string, format: date-time }
+                        uploadId:   { type: [string, 'null'], format: uuid }
                         uses:
                           type: array
                           items:
@@ -1275,6 +1276,87 @@ paths:
                   url: { type: string, format: uri }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/admin/media/deleted:
+    get:
+      tags: [Admin]
+      summary: Deleted library images not yet removed for good
+      description: Each with `removeAfter`, when the nightly run removes it. Requires `media:delete` (admin).
+      responses:
+        '200':
+          description: Deleted uploads, most recent first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results: { type: array, items: { $ref: '#/components/schemas/MediaUpload' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/admin/media/{imageId}:
+    parameters:
+      - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Admin]
+      summary: A library upload and where it is used
+      description: |
+        `usedIn` lists every record whose text refers to the image (any
+        column of any table that shows content, article bodies and settings
+        included). `deletable` is true only when that list is empty.
+        Requires `media:write`.
+      responses:
+        '200':
+          description: The upload
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/MediaUpload'
+                  - type: object
+                    properties:
+                      deletable: { type: boolean }
+                      usedIn:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            where: { type: string }
+                            label: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Admin]
+      summary: Delete a library upload safely
+      description: |
+        Refused with 409, naming the references, while anything refers to the
+        image. Otherwise it leaves the library at once and can be restored
+        until `removeAfter`; the nightly run then checks again and removes the
+        stored file. Requires `media:delete` (admin).
+      responses:
+        '200':
+          description: Deleted, restorable until removeAfter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MediaUpload' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/admin/media/{imageId}/restore:
+    post:
+      tags: [Admin]
+      summary: Restore a deleted library upload
+      description: Until the nightly run has removed it. Requires `media:delete` (admin).
+      parameters:
+        - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MediaUpload' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /api/admin/settings/homepage:
     get:
@@ -2498,6 +2580,17 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    MediaUpload:
+      type: object
+      properties:
+        id:          { type: string, format: uuid }
+        url:         { type: string }
+        name:        { type: string }
+        fileKey:     { type: string }
+        sizeBytes:   { type: integer }
+        createdAt:   { type: string, format: date-time }
+        deletedAt:   { type: [string, 'null'], format: date-time }
+        removeAfter: { type: string, format: date-time }
     NewsSaveInput:
       type: object
       required: [post]
