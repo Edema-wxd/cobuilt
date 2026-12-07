@@ -5,19 +5,22 @@ import CountUp from '../components/CountUp';
 import SiteLayout from '../components/SiteLayout';
 import { useContactDetails } from '../components/ContactDetails';
 import HeroVideo from './hero-video';
-import { passportHref } from '../components/site';
+import { INVESTOR_PORTAL, passportHref } from '../components/site';
 import { telHref } from '@/lib/contactDetails';
 import HomeVideo from './home-video';
 import { cssUrl } from './projects/[slug]/project-shared';
 import type { ServiceCard } from './services/load-services';
 import { serviceHref } from './services/services';
 import {
+  NOTICE_TEXT,
   cardBody,
   cardTitle,
   field,
   fieldLabel,
   glyph,
   input,
+  noticeOnDark,
+  sectionDark,
   sectionHead,
   sectionLight,
   sectionMuted,
@@ -29,6 +32,7 @@ import {
 import {
   btnOrange,
   btnOutline,
+  btnOutlineOnDark,
   btnWhite,
   container,
   eyebrow,
@@ -128,6 +132,7 @@ const STAT_COLUMNS: Record<number, string> = {
   2: 'md:grid-cols-2',
   3: 'md:grid-cols-3',
   4: 'md:grid-cols-4',
+  5: 'md:grid-cols-5',
 };
 
 /** `press_release` reads as a database value; this is the same thing in English. */
@@ -773,6 +778,68 @@ export default function HomePage({
             </div>
           </section>
         ) : null}
+
+        {/*
+          The Investor Portal, announced but not open: Phase 2, pending
+          licensing. The sign-in button stays disabled until
+          INVESTOR_PORTAL.loginHref is set (components/site.ts). Nothing here
+          offers or solicits investment; the way in is still "Register your
+          interest", and the regulatory notice sits with it.
+        */}
+        <section className={sectionDark} id="investor-portal" aria-labelledby="investor-portal-title">
+          <div
+            className={`${container} reveal-stagger grid grid-cols-1 gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16`}
+          >
+            <div className="flex flex-col gap-4 [&_h2_em]:text-orange-on-dark">
+              <p className={eyebrowOnDark}>Investor Portal</p>
+              <h2 className={`${titleMd} text-white`} id="investor-portal-title">
+                One secure place for <em>every update</em>.
+              </h2>
+              <p className="max-w-140 text-base leading-[1.75] text-zinc-200">
+                The CoBuilt Investor Portal will give partners a private view of the developments they
+                follow: Project Passport™ milestones as they are recorded, progress reports, and the
+                documents behind each project, in one signed-in place.
+              </p>
+              <p className={noticeOnDark}>{NOTICE_TEXT}</p>
+            </div>
+
+            <div className="flex flex-col gap-6 self-center border border-line-on-dark p-6 sm:p-8">
+              <ul className="flex flex-col gap-3 text-[0.906rem] leading-[1.6] text-zinc-200">
+                {[
+                  'Passport™ milestones for the projects you follow',
+                  'Progress reports and site photography',
+                  'Project documents, in one place',
+                ].map((item) => (
+                  <li key={item} className="flex gap-3">
+                    <span className="text-orange-on-dark" aria-hidden="true">
+                      ◆
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-col gap-3">
+                {INVESTOR_PORTAL.loginHref ? (
+                  <a className={btnOrange} href={INVESTOR_PORTAL.loginHref}>
+                    Investor sign in
+                  </a>
+                ) : (
+                  // Not a link until the portal exists: a dead href would 404.
+                  <button
+                    className={`${btnOrange} disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-orange`}
+                    type="button"
+                    disabled
+                  >
+                    Investor sign in · Coming soon
+                  </button>
+                )}
+                <a className={btnOutlineOnDark} href="#register">
+                  Register your interest
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section className="bg-line py-13 sm:py-19" id="register">
           <div

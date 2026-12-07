@@ -51,7 +51,7 @@ describeWithDatabase('/api/admin/settings/homepage', () => {
       expect(status).toBe(200);
       expect(body).toEqual({
         settings: DEFAULT_HOMEPAGE_SETTINGS,
-        computed: { completed: 0, ongoing: 0, locations: 0 },
+        computed: { completed: 0, ongoing: 0, future: 0, locations: 0 },
         updatedAt: null,
         updatedBy: null,
       });

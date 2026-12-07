@@ -13,6 +13,37 @@ export const EMAIL = 'hello@cobuiltpartners.com';
 /** The same line as `PHONE`, in the digits-only form wa.me requires. */
 export const WHATSAPP_HREF = 'https://wa.me/2347002628458';
 
+/**
+ * CoBuilt's own social accounts, as the client confirmed them. One place, so
+ * the header and footer cannot drift apart. LinkedIn is not
+ * listed: the company page is not confirmed.
+ */
+export interface SocialLink {
+  label: string;
+  handle: string;
+  href: string;
+}
+
+export const SOCIAL_LINKS: SocialLink[] = [
+  { label: 'Instagram', handle: '@cobuiltpartners', href: 'https://www.instagram.com/cobuiltpartners' },
+  { label: 'X', handle: '@CobuiltPartners', href: 'https://x.com/CobuiltPartners' },
+  { label: 'TikTok', handle: '@cobuiltpartners', href: 'https://www.tiktok.com/@cobuiltpartners' },
+  { label: 'YouTube', handle: '@cobuiltpartners', href: 'https://www.youtube.com/@cobuiltpartners' },
+];
+
+/**
+ * The Investor Portal (Phase 2). The homepage carries a section that says what
+ * it will be, and the header and footer link to that section. The portal's own
+ * sign-in does not exist yet, so `loginHref` is null and the section's sign-in
+ * button renders disabled, marked "coming soon". Set it once the portal is
+ * live and licensed; nothing else needs to change. Until then every investor
+ * path still resolves to "Register your interest" (docs/design-handover.md §1).
+ */
+export const INVESTOR_PORTAL: { sectionHref: string; loginHref: string | null } = {
+  sectionHref: '/#investor-portal',
+  loginHref: null,
+};
+
 export const ADDRESS_LINES = [
   '27 Apex Drive, TechZone District',
   'Victoria Heights, Lagos',
@@ -70,6 +101,7 @@ export const FOOTER_COLUMNS: Array<{ head: string; items: FooterItem[] }> = [
       { label: 'Leadership', href: '/leadership' },
       { label: 'Governance' },
       { label: 'Careers', href: '/careers' },
+      { label: 'Investor Portal', href: INVESTOR_PORTAL.sectionHref },
     ],
   },
   {

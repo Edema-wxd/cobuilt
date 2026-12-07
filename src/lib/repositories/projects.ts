@@ -479,6 +479,7 @@ export async function galleryForProject(
 export interface PortfolioCounts {
   completed: number;
   ongoing: number;
+  future: number;
   locations: number;
 }
 
@@ -488,9 +489,10 @@ export interface PortfolioCounts {
  * column, so units are only ever set by an administrator.
  */
 export async function portfolioCounts(): Promise<PortfolioCounts> {
-  const row = await queryOne<{ completed: string; ongoing: string; locations: string }>(
+  const row = await queryOne<{ completed: string; ongoing: string; future: string; locations: string }>(
     `SELECT count(*) FILTER (WHERE p.status = 'completed')::text AS completed,
             count(*) FILTER (WHERE p.status = 'ongoing')::text AS ongoing,
+            count(*) FILTER (WHERE p.status = 'future')::text AS future,
             count(DISTINCT p.location_id)::text AS locations
        FROM projects p
       WHERE p.deleted_at IS NULL AND p.published_at IS NOT NULL AND p.published_at <= NOW()`,
@@ -499,6 +501,7 @@ export async function portfolioCounts(): Promise<PortfolioCounts> {
   return {
     completed: Number(row?.completed ?? 0),
     ongoing: Number(row?.ongoing ?? 0),
+    future: Number(row?.future ?? 0),
     locations: Number(row?.locations ?? 0),
   };
 }

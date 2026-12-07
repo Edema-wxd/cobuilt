@@ -32,7 +32,7 @@ import { linkText } from '../projects/project-list';
 
 interface HomepageView {
   settings: Settings;
-  computed: { completed: number; ongoing: number; locations: number };
+  computed: { completed: number; ongoing: number; future: number; locations: number };
   updatedAt: string | null;
   updatedBy: string | null;
   revalidated?: boolean;
@@ -56,6 +56,7 @@ interface FormState {
 const STATS: Array<{ key: StatKey; label: string }> = [
   { key: 'completed', label: 'Projects delivered' },
   { key: 'ongoing', label: 'Projects under development' },
+  { key: 'future', label: 'Future projects' },
   { key: 'units', label: 'Units developed' },
   { key: 'locations', label: 'Locations' },
 ];
@@ -77,7 +78,7 @@ function formFrom(settings: Settings): FormState {
     heroSubheading: settings.heroSubheading ?? '',
     videoUrl: settings.video?.url ?? '',
     videoTitle: settings.video?.title ?? '',
-    stats: { completed: stat('completed'), ongoing: stat('ongoing'), units: stat('units'), locations: stat('locations') },
+    stats: { completed: stat('completed'), ongoing: stat('ongoing'), future: stat('future'), units: stat('units'), locations: stat('locations') },
     sections: { ...settings.sections },
   };
 }
@@ -100,7 +101,7 @@ function payloadFrom(form: FormState): Settings {
     heroHeadline: orNull(form.heroHeadline),
     heroSubheading: orNull(form.heroSubheading),
     video: videoUrl ? { url: videoUrl, title: form.videoTitle.trim() } : null,
-    stats: { completed: stat('completed'), ongoing: stat('ongoing'), units: stat('units'), locations: stat('locations') },
+    stats: { completed: stat('completed'), ongoing: stat('ongoing'), future: stat('future'), units: stat('units'), locations: stat('locations') },
     sections: form.sections,
   };
 }

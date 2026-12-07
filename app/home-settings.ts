@@ -7,20 +7,22 @@ import { youtubeVideoId } from '@/lib/youtube';
 const STAT_LABELS: Record<StatKey, string> = {
   completed: 'Projects delivered',
   ongoing: 'Projects under development',
+  future: 'Future projects',
   units: 'Units developed',
   locations: 'Locations',
 };
 
 /**
- * The figures the band carried before it was read from the database. Shown
- * only when there is no database to count from — the build, or an outage —
- * so the band never reads as zeros because PostgreSQL was unreachable.
+ * The client's own figures (March 2026). Shown only when there is no database
+ * to count from — the build, or an outage — so the band never reads as zeros
+ * because PostgreSQL was unreachable. Migration 0022 sets the same figures as
+ * the overrides at /admin/homepage, so the live band matches.
  */
 export const FALLBACK_STATS: HomeStat[] = [
-  { key: 'completed', value: 5, plus: true, label: STAT_LABELS.completed },
+  { key: 'completed', value: 11, plus: false, label: STAT_LABELS.completed },
   { key: 'ongoing', value: 3, plus: false, label: STAT_LABELS.ongoing },
-  { key: 'units', value: 30, plus: true, label: STAT_LABELS.units },
-  { key: 'locations', value: 5, plus: true, label: STAT_LABELS.locations },
+  { key: 'future', value: 2, plus: false, label: STAT_LABELS.future },
+  { key: 'locations', value: 6, plus: false, label: STAT_LABELS.locations },
 ];
 
 /** Every section on, the copy as built, no video: the page as it renders with no database. */

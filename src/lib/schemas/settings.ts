@@ -11,7 +11,7 @@ import { email, phone } from './common';
  * Trust Through Every Brick" is fixed copy (docs/design-handover.md §1).
  */
 
-export const STAT_KEYS = ['completed', 'ongoing', 'units', 'locations'] as const;
+export const STAT_KEYS = ['completed', 'ongoing', 'future', 'units', 'locations'] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
 /** A figure an administrator sets in place of the computed one. 0 hides the figure. */
@@ -63,6 +63,11 @@ export const homepageSettingsBody = z.object({
   stats: z.object({
     completed: statOverride,
     ongoing: statOverride,
+    /**
+     * Added after the first documents were saved: a document without it reads
+     * as "no override" rather than failing, which would drop every figure.
+     */
+    future: statOverride.default(null),
     units: statOverride,
     locations: statOverride,
   }),
@@ -78,7 +83,7 @@ export const DEFAULT_HOMEPAGE_SETTINGS: HomepageSettings = {
   heroHeadline: null,
   heroSubheading: null,
   video: null,
-  stats: { completed: null, ongoing: null, units: null, locations: null },
+  stats: { completed: null, ongoing: null, future: null, units: null, locations: null },
   sections: { news: true, leadership: true, video: true },
 };
 

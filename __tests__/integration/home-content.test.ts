@@ -167,6 +167,7 @@ describeWithDatabase('landing page content', () => {
       expect(stats.map((s) => [s.key, s.value, s.plus])).toEqual([
         ['completed', 2, false],
         ['ongoing', 1, false],
+        ['future', 1, false],
         ['locations', 3, false],
       ]);
     });
@@ -180,6 +181,7 @@ describeWithDatabase('landing page content', () => {
           stats: {
             completed: { value: 5, plus: true },
             ongoing: { value: 0, plus: false },
+            future: null,
             units: { value: 30, plus: true },
             locations: null,
           },

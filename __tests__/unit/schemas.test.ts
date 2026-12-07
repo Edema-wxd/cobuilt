@@ -1,5 +1,6 @@
 import { queryBoolean } from '@/lib/schemas/common';
 import { listSubmissionsQuery } from '@/lib/schemas/forms';
+import { readHomepageSettings } from '@/lib/schemas/settings';
 
 /**
  * Query strings arrive as text, so "false" is a non-empty string. These pin the
@@ -30,5 +31,26 @@ describe('queryBoolean', () => {
 
   it('leaves an absent filter unset', () => {
     expect(listSubmissionsQuery.parse({}).flaggedAsSpam).toBeUndefined();
+  });
+});
+
+describe('readHomepageSettings', () => {
+  it('keeps the stored figures when a document predates the future-projects figure', () => {
+    const settings = readHomepageSettings({
+      stats: {
+        completed: { value: 11, plus: false },
+        ongoing: { value: 3, plus: false },
+        units: null,
+        locations: { value: 6, plus: false },
+      },
+    });
+
+    expect(settings.stats).toEqual({
+      completed: { value: 11, plus: false },
+      ongoing: { value: 3, plus: false },
+      future: null,
+      units: null,
+      locations: { value: 6, plus: false },
+    });
   });
 });

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { telHref, whatsappHref } from '@/lib/contactDetails';
 import { useContactDetails } from './ContactDetails';
-import { NAV } from './site';
+import { INVESTOR_PORTAL, NAV, SOCIAL_LINKS } from './site';
 import { container } from './ui';
 
 const utilityLink = 'hover:text-orange-on-dark';
@@ -84,17 +84,20 @@ export default function SiteHeader({ current = '/' }: Props) {
                 WhatsApp Business
               </a>
             ) : null}
-            {/*
-              The company's LinkedIn and YouTube accounts are not confirmed, so
-              these resolve to the pages that carry the same thing on this site
-              — the contact channels, and the video library at /videos — rather
-              than to a guessed external URL.
-            */}
-            <a className={utilityLink} href="/contact">
-              LinkedIn
-            </a>
-            <a className={utilityLink} href="/videos">
-              YouTube
+            {SOCIAL_LINKS.map((social) => (
+              <a
+                key={social.label}
+                className={utilityLink}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${social.label} ${social.handle} (opens in a new tab)`}
+              >
+                {social.label}
+              </a>
+            ))}
+            <a className={utilityLink} href={INVESTOR_PORTAL.sectionHref}>
+              Investor Portal
             </a>
             <a className="text-orange-on-dark" href="/search">
               Search

@@ -2,7 +2,7 @@
 
 import { whatsappHref } from '@/lib/contactDetails';
 import { useContactDetails } from './ContactDetails';
-import { FOOTER_COLUMNS } from './site';
+import { FOOTER_COLUMNS, SOCIAL_LINKS } from './site';
 import { openPreferences } from './cookieConsent';
 import { container } from './ui';
 
@@ -50,6 +50,21 @@ export default function SiteFooter() {
                 Chat on WhatsApp Business
               </a>
             ) : null}
+            <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="CoBuilt on social media">
+              {SOCIAL_LINKS.map((social) => (
+                <li key={social.label}>
+                  <a
+                    className="inline-flex min-h-target items-center text-[0.719rem] font-semibold uppercase tracking-[0.14em] text-zinc-200 underline-offset-4 hover:text-white hover:underline sm:min-h-0"
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${social.label} ${social.handle} (opens in a new tab)`}
+                  >
+                    {social.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {FOOTER_COLUMNS.map((column) => (

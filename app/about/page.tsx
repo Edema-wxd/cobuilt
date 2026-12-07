@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { FALLBACK_STATS } from '../home-settings';
 import CtaBand from '../../components/CtaBand';
 import CountUp from '../../components/CountUp';
 import PageHero from '../../components/PageHero';
@@ -133,12 +134,8 @@ const VALUES: Array<[string, string]> = [
   ],
 ];
 
-const STATS: Array<{ value: number; plus?: boolean; label: string }> = [
-  { value: 5, plus: true, label: 'Projects delivered' },
-  { value: 3, label: 'Projects under development' },
-  { value: 30, plus: true, label: 'Units developed' },
-  { value: 5, plus: true, label: 'Locations' },
-];
+/** The same figures as the landing page's band, from one place (app/home-settings.ts). */
+const STATS = FALLBACK_STATS;
 
 export default function About() {
   return (
@@ -258,7 +255,7 @@ export default function About() {
             </ol>
 
             <p className="mt-7 text-[0.906rem] leading-[1.7] text-zinc-700">
-              The six disciplines we deliver under this model are set out on the{' '}
+              The disciplines we deliver under this model are set out on the{' '}
               <a className="text-rust underline hover:text-rust-hover" href="/services">
                 services page
               </a>
