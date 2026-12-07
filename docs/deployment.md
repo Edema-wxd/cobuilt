@@ -88,6 +88,9 @@ npm run build
 #    confirms the emailed code, which links the two. Later admins are invited
 #    from /admin/users/new.
 npm run user:invite-admin -- --email admin@cobuilt.com --name "Full Name"
+#    Or from GitHub without a local setup: Actions, "Invite an admin", Run
+#    workflow (uses the PRODUCTION_DATABASE_URL repository secret, as the
+#    "Migrate production database" workflow does).
 #    Add the site's origin as a Neon Auth trusted domain first:
 #      neon neon-auth domain add https://<site origin>
 
