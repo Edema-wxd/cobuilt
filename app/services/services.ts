@@ -195,7 +195,7 @@ export const SERVICES: Service[] = [
       scopeTitle: 'What We Do',
       processTitle: 'From Opportunity to Investment',
       processCaption: 'Disciplined analysis at every stage',
-      benefitsTitle: 'Why Invest With CoBuilt?',
+      benefitsTitle: 'Why Partner With CoBuilt?',
       ctaTitle: 'Let’s Explore the Opportunity Together.',
       ctaBody:
         'If you are considering a real estate investment or a strategic partnership, we would welcome a conversation about your objectives and how we might work together.',
