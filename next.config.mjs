@@ -73,6 +73,14 @@ const nextConfig = {
     qualities: [75, 85],
     minimumCacheTTL: 2_678_400,
   },
+  /**
+   * An article's plain-Markdown copy lives at its address plus .md
+   * (docs/news-publishing.md). Checked before dynamic routes, so
+   * `/news/x.md` never reaches the article page.
+   */
+  async rewrites() {
+    return [{ source: '/news/:slug([a-zA-Z0-9-]+).md', destination: '/news/:slug/markdown' }];
+  },
   async headers() {
     return [
       {

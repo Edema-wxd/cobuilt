@@ -117,6 +117,7 @@ export const FOOTER_COLUMNS: Array<{ head: string; items: FooterItem[] }> = [
     head: 'Resources',
     items: [
       { label: 'News & insights', href: '/news' },
+      { label: 'News RSS feed', href: '/news/rss.xml' },
       { label: 'Video library', href: '/videos' },
       { label: 'Image gallery', href: '/gallery' },
       { label: 'Downloads', href: '/resources' },

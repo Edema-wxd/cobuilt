@@ -1,67 +1,38 @@
 import { cache } from 'react';
+import type { EditorPost, RelatedPost } from '@/lib/repositories/news-posts';
 
 /**
- * Server-side data load for `/news/[slug]`.
+ * Server-side load for `/news/[slug]`, shared by the page, its metadata and
+ * its card. `cache` makes the three one set of queries per request.
  *
- * Lives apart from the page component because both the page and
- * `generateMetadata` need it. `cache` deduplicates the two calls within one
- * request, so a page render is still a single set of queries.
- *
- * It reads the repository directly rather than calling the API over HTTP, so
- * there is one round trip and the response shape is guaranteed by the same
- * serializers the API uses — the pattern established in
- * app/projects/[slug]/load-project.ts.
+ * It decides the status before anything renders: a live article is found; a
+ * former address of a live article moves (308); a draft, a scheduled article,
+ * an unknown address or one that could never be a slug is missing (404). The
+ * route has no loading.tsx, so nothing streams with a 200 before this runs.
  */
 
-export interface ArticleSummary {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt: string | null;
-  category: string | null;
-  featuredImageUrl: string | null;
-  publishedAt: string | null;
-}
-
-export interface Article extends ArticleSummary {
-  content: string;
-  tags: string[];
-  author: string | null;
-  updatedAt: string | null;
-  seo: { metaTitle: string | null; metaDescription: string | null };
-}
-
-export interface ArticleProps {
-  article: Article;
-  related: ArticleSummary[];
-}
-
 export type LoadResult =
-  | { kind: 'found'; props: ArticleProps }
+  | { kind: 'found'; post: EditorPost; related: RelatedPost[] }
+  | { kind: 'moved'; slug: string }
   | { kind: 'not-found' }
   /** No database, or it is down: the page renders its "couldn't be loaded" state. */
   | { kind: 'unavailable' };
 
-export const loadArticle = cache(async (slug: string): Promise<LoadResult> => {
-  if (!slug) return { kind: 'not-found' };
+export const loadArticle = cache(async (segment: string): Promise<LoadResult> => {
+  const { SLUG_PATTERN } = await import('@/lib/news/post');
+  const slug = decodeURIComponent(segment).toLowerCase();
+  if (!SLUG_PATTERN.test(slug) || slug.length > 255) return { kind: 'not-found' };
 
-  // Imported here rather than at the top of the file: everything below reaches
-  // PostgreSQL, and keeping the imports inside this function keeps the module
-  // cheap for anything that only needs its types.
-  const newsRepo = await import('@/lib/repositories/news');
-  const { serializeNews, serializeNewsSummary } = await import('@/lib/serializers');
-
+  const posts = await import('@/lib/repositories/news-posts');
   try {
-    const row = await newsRepo.findBySlug(slug);
-    if (!row) return { kind: 'not-found' };
-
-    const article = serializeNews(row);
-    const related = (await newsRepo.related(article.id)).map(serializeNewsSummary);
-
-    return { kind: 'found', props: { article, related } };
+    const post = await posts.findPublic(slug);
+    if (post) {
+      if (slug !== segment) return { kind: 'moved', slug };
+      return { kind: 'found', post, related: await posts.relatedPublic(post) };
+    }
+    const status = await posts.resolvePublicSlug(slug);
+    return status.kind === 'moved' ? { kind: 'moved', slug: status.slug } : { kind: 'not-found' };
   } catch {
-    // No database, or it is down. The page still renders and says so, rather
-    // than returning a 500 — the same posture the projects pages take.
     return { kind: 'unavailable' };
   }
 });

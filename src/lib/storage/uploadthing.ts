@@ -83,6 +83,46 @@ export async function authoriseDocumentUpload(
   return { userId: auth.userId };
 }
 
+/** Article images (docs/news-publishing.md): the browser checks these first too. */
+export const NEWS_IMAGE_UPLOAD = {
+  maxFileBytes: 4 * 1024 * 1024,
+  mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+  extensions: ['jpg', 'jpeg', 'png', 'webp'],
+} as const;
+
+const NEWS_IMAGE_LIMIT = { maxFileSize: '4MB', maxFileCount: 1 } as const;
+
+/** The middleware for the `newsImage` route. Exported for its tests. */
+export async function authoriseNewsImageUpload(
+  authorization: string | null | undefined,
+  files: ReadonlyArray<{ name: string; size: number; type: string }>,
+): Promise<{ userId: string }> {
+  const token = bearerToken(authorization);
+  if (!token) throw new UploadThingError('Sign in to upload.');
+
+  let auth;
+  try {
+    auth = await authenticateBearer(token);
+  } catch {
+    throw new UploadThingError('Your session has expired. Sign in again.');
+  }
+
+  const allowed = (auth.role === 'admin' || auth.role === 'editor') && auth.permissions.has('news:write');
+  if (!allowed) throw new UploadThingError('Your role does not allow this.');
+
+  for (const file of files) {
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const extensionOk = (NEWS_IMAGE_UPLOAD.extensions as readonly string[]).includes(extension);
+    const typeOk = (NEWS_IMAGE_UPLOAD.mimeTypes as readonly string[]).includes(file.type);
+    if (!extensionOk || !typeOk) throw new UploadThingError('Use a PNG, JPEG or WebP image.');
+    if (file.size > NEWS_IMAGE_UPLOAD.maxFileBytes) {
+      throw new UploadThingError(`The image is over ${NEWS_IMAGE_UPLOAD.maxFileBytes / 1024 / 1024} MB.`);
+    }
+  }
+
+  return { userId: auth.userId };
+}
+
 export const uploadRouter = {
   tourModel: f(
     // Individual files are capped by the middleware against MAX_TOUR_UPLOAD_BYTES;
@@ -180,6 +220,21 @@ export const uploadRouter = {
     })
     .onUploadComplete(({ metadata, file }) => {
       logger.info('Gallery image uploaded', { userId: metadata.userId, key: file.key });
+    }),
+
+  /**
+   * Images for articles: covers, social images and figures in the body
+   * (docs/news-publishing.md). PNG, JPEG and WebP up to 4 MB; never SVG, which
+   * can carry script. Registered afterwards with POST /api/admin/news/images.
+   */
+  newsImage: f({
+    'image/jpeg': NEWS_IMAGE_LIMIT,
+    'image/png': NEWS_IMAGE_LIMIT,
+    'image/webp': NEWS_IMAGE_LIMIT,
+  })
+    .middleware(({ req, files }) => authoriseNewsImageUpload(req.headers.authorization, files))
+    .onUploadComplete(({ metadata, file }) => {
+      logger.info('Article image uploaded', { userId: metadata.userId, key: file.key });
     }),
 } satisfies FileRouter;
 

@@ -1072,6 +1072,170 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/admin/news:
+    get:
+      tags: [Admin]
+      summary: Every article for the console
+      description: |
+        Drafts and scheduled articles included, each with its state
+        (`draft`, `scheduled`, `published`), word count and how many of the
+        18 checklist checks pass. Requires `news:read`.
+      responses:
+        '200':
+          description: Every article, most recently edited first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results: { type: array, items: { $ref: '#/components/schemas/NewsAdminEntry' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Create an article
+      description: |
+        Saved as a draft unless `intent` is `publish`, which needs
+        `news:publish`. A future `publishAt` schedules it. Requires `news:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewsSaveInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsSaveResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/admin/news/{articleId}:
+    parameters:
+      - { name: articleId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Admin]
+      summary: An article as the editor edits it
+      description: Drafts included. Requires `news:read`.
+      responses:
+        '200':
+          description: The article
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEditorPost' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin]
+      summary: Save, publish, schedule or unpublish an article
+      description: |
+        `intent` is `save`, `publish` or `unpublish`; the last two need
+        `news:publish`. Changing a published article's slug keeps the old
+        address as a permanent redirect. Requires `news:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewsSaveInput' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsSaveResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Admin]
+      summary: Delete a draft
+      description: Only an article that was never published. Requires `news:delete`.
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/admin/news/import:
+    post:
+      tags: [Admin]
+      summary: Import Markdown files as drafts
+      description: |
+        Up to 10 files, 200 KB each and 900 KB together, each a Markdown file
+        with optional YAML frontmatter (the console's template). Each becomes
+        a draft; a taken slug gets `-2` to `-5`. Results are per file.
+        Requires `news:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [name, text]
+                    properties:
+                      name: { type: string }
+                      text: { type: string }
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imported: { type: integer }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:  { type: string }
+                        ok:    { type: boolean }
+                        id:    { type: string, format: uuid }
+                        slug:  { type: string }
+                        note:  { type: string }
+                        error: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/admin/news/images:
+    post:
+      tags: [Admin]
+      summary: Record an uploaded article image
+      description: |
+        Called after the `newsImage` upload completes. Confirms the file with
+        storage, records it and returns its address. Requires `news:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileKey]
+              properties:
+                fileKey: { type: string }
+                name:    { type: string }
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string, format: uri }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /api/admin/settings/homepage:
     get:
       tags: [Admin]
@@ -2294,6 +2458,37 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    NewsSaveInput:
+      type: object
+      required: [post]
+      properties:
+        post:        { type: object, description: 'Every article field (src/lib/news/post.ts, PostFields)' }
+        intent:      { type: string, enum: [save, publish, unpublish], default: save }
+        publishAt:   { type: string, description: 'ISO date-time, or empty to keep the current date' }
+        markUpdated: { type: boolean, description: 'Set the visible "updated" date to now' }
+    NewsEditorPost:
+      type: object
+      description: 'PostFields plus id, publishedAt, heldPublishedAt, everPublished, contentUpdatedAt, createdAt, updatedAt, accountName and cmsSource'
+      additionalProperties: true
+    NewsSaveResult:
+      type: object
+      properties:
+        post:        { $ref: '#/components/schemas/NewsEditorPost' }
+        message:     { type: string }
+        revalidated: { type: boolean }
+    NewsAdminEntry:
+      type: object
+      properties:
+        id:          { type: string, format: uuid }
+        title:       { type: string }
+        slug:        { type: string }
+        category:    { type: string }
+        state:       { type: string, enum: [draft, scheduled, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        updatedAt:   { type: string, format: date-time }
+        words:       { type: integer }
+        checks:      { type: integer }
+        cmsSource:   { type: [string, 'null'] }
     Error:
       type: object
       properties:
