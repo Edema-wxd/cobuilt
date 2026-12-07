@@ -5,6 +5,8 @@ import type {
   SetServiceProjectsBody,
   UpdateServiceBody,
 } from '../schemas/services';
+import { readServicePage } from '../schemas/services';
+import type { ServicePage } from '../servicePage';
 import { slugify, uniqueSlug } from '../slug';
 
 /**
@@ -21,7 +23,18 @@ import { slugify, uniqueSlug } from '../slug';
 
 export interface ServiceStep {
   title: string;
+  /** The short label in the process graphic; blank for a benefit. */
+  caption: string;
   body: string;
+}
+
+/** Steps saved before captions existed read with a blank one. */
+function steps(stored: Array<Partial<ServiceStep>> | null): ServiceStep[] {
+  return (stored ?? []).map((step) => ({
+    title: step.title ?? '',
+    caption: step.caption ?? '',
+    body: step.body ?? '',
+  }));
 }
 
 interface ServiceRow {
@@ -41,6 +54,7 @@ interface ServiceRow {
   published: boolean;
   meta_title: string | null;
   meta_description: string | null;
+  page: unknown;
   created_at: Date;
   updated_at: Date;
   project_count?: number;
@@ -49,7 +63,7 @@ interface ServiceRow {
 const COLUMNS = `
   s.id, s.slug, s.name, s.description, s.standfirst, s.body, s.covers,
   s.deliverables, s.suited_to, s.process, s.benefits, s.informational,
-  s.sort_order, s.published, s.meta_title, s.meta_description,
+  s.sort_order, s.published, s.meta_title, s.meta_description, s.page,
   s.created_at, s.updated_at
 `;
 
@@ -70,10 +84,16 @@ export interface PublicService {
   benefits: ServiceStep[];
   informational: boolean;
   seo: { metaTitle: string | null; metaDescription: string | null };
+  page: ServicePage;
 }
 
 /** The services index card and `/api/services`. */
-export type ServiceSummary = Pick<PublicService, 'id' | 'slug' | 'title' | 'summary' | 'informational'>;
+export type ServiceSummary = Pick<PublicService, 'id' | 'slug' | 'title' | 'summary' | 'informational'> & {
+  /** The card's button label; blank for the page's own. */
+  cardAction: string;
+  /** The line under Related Services on another service's page; blank for the summary. */
+  relatedSummary: string;
+};
 
 export interface AdminService extends PublicService {
   published: boolean;
@@ -112,10 +132,11 @@ function toPublic(row: ServiceRow): PublicService {
     covers: row.covers ?? [],
     deliverables: row.deliverables ?? [],
     suitedTo: row.suited_to ?? [],
-    process: row.process ?? [],
-    benefits: row.benefits ?? [],
+    process: steps(row.process),
+    benefits: steps(row.benefits),
     informational: row.informational,
     seo: { metaTitle: row.meta_title, metaDescription: row.meta_description },
+    page: readServicePage(row.page),
   };
 }
 
@@ -137,8 +158,16 @@ export async function listPublished(): Promise<ServiceSummary[]> {
     `SELECT ${COLUMNS} FROM services s WHERE s.published ORDER BY ${ORDER}`,
   );
   return rows.map((row) => {
-    const { id, slug, title, summary, informational } = toPublic(row);
-    return { id, slug, title, summary, informational };
+    const { id, slug, title, summary, informational, page } = toPublic(row);
+    return {
+      id,
+      slug,
+      title,
+      summary,
+      informational,
+      cardAction: page.cardAction,
+      relatedSummary: page.relatedSummary,
+    };
   });
 }
 
@@ -232,7 +261,7 @@ export async function projectsFor(serviceId: string): Promise<AdminServiceProjec
 }
 
 /** Fields the write API accepts, against the column each one sets. */
-const COLUMN_FOR: Record<keyof Omit<UpdateServiceBody, 'process' | 'benefits'>, string> = {
+const COLUMN_FOR: Record<keyof Omit<UpdateServiceBody, 'process' | 'benefits' | 'page'>, string> = {
   title: 'name',
   slug: 'slug',
   summary: 'description',
@@ -257,9 +286,9 @@ export async function create(input: CreateServiceBody): Promise<AdminService> {
   const row = await queryOne<{ id: string }>(
     `INSERT INTO services (
        name, slug, description, standfirst, body, covers, deliverables, suited_to,
-       process, benefits, informational, published, meta_title, meta_description, sort_order
+       process, benefits, informational, published, meta_title, meta_description, page, sort_order
      ) VALUES (
-       $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, $14,
+       $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, $14, $15::jsonb,
        (SELECT coalesce(max(sort_order), 0) + 10 FROM services)
      )
      RETURNING id`,
@@ -278,6 +307,7 @@ export async function create(input: CreateServiceBody): Promise<AdminService> {
       input.published,
       input.metaTitle,
       input.metaDescription,
+      JSON.stringify(input.page),
     ],
   );
 
@@ -295,7 +325,7 @@ export async function update(id: string, input: UpdateServiceBody): Promise<Admi
     params.push(value);
     assignments.push(`${column} = $${params.length}`);
   }
-  for (const field of ['process', 'benefits'] as const) {
+  for (const field of ['process', 'benefits', 'page'] as const) {
     if (input[field] === undefined) continue;
     params.push(JSON.stringify(input[field]));
     assignments.push(`${field} = $${params.length}::jsonb`);

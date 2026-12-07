@@ -1,14 +1,14 @@
 import { cache } from 'react';
 import type { ServiceProject, ServiceStep } from '@/lib/repositories/services';
-import { SERVICES, findService, type Service } from './services';
+import { SERVICES, SERVICE_SEO, findService, type Service } from './services';
 
 /**
  * Server-side data for `/services` and `/services/[slug]`.
  *
  * Services are managed in the console and read from PostgreSQL. The static
  * copy in `./services.ts` is the fallback: when the database cannot be reached
- * — including during a build with none configured — the pages render the six
- * original disciplines rather than failing, and the next revalidation picks up
+ * — including during a build with none configured — the pages render the four
+ * built-in services rather than failing, and the next revalidation picks up
  * the database. The same posture as `app/home-projects.ts`.
  *
  * Reads the repository directly rather than `/api/services` over HTTP, so the
@@ -25,8 +25,13 @@ export interface ServiceContent extends Service {
   metaDescription: string | null;
 }
 
-/** The services index card and the "other disciplines" grid. */
-export type ServiceCard = Pick<Service, 'slug' | 'title' | 'summary' | 'informational'>;
+/** The services index card and the Related Services grid. */
+export type ServiceCard = Pick<Service, 'slug' | 'title' | 'summary' | 'informational'> & {
+  /** The card's button label; blank for the page's own. */
+  cardAction: string;
+  /** The line under Related Services; blank for the summary. */
+  relatedSummary: string;
+};
 
 export interface ServicePageData {
   service: ServiceContent;
@@ -36,8 +41,17 @@ export interface ServicePageData {
   others: ServiceCard[];
 }
 
-function toCard({ slug, title, summary, informational }: ServiceCard): ServiceCard {
-  return { slug, title, summary, informational };
+function toCard({ slug, title, summary, informational, cardAction, relatedSummary }: ServiceCard): ServiceCard {
+  return { slug, title, summary, informational, cardAction, relatedSummary };
+}
+
+/** A built-in service as a card. */
+function staticCard(service: Service): ServiceCard {
+  return toCard({
+    ...service,
+    cardAction: service.page.cardAction,
+    relatedSummary: service.page.relatedSummary,
+  });
 }
 
 async function warnUnavailable(error: unknown): Promise<void> {
@@ -54,7 +68,7 @@ export const loadServiceCards = cache(async (): Promise<ServiceCard[]> => {
     return (await repo.listPublished()).map(toCard);
   } catch (error) {
     await warnUnavailable(error);
-    return SERVICES.map(toCard);
+    return SERVICES.map(staticCard);
   }
 });
 
@@ -88,6 +102,7 @@ export const loadServicePage = cache(async (slug: string): Promise<ServicePageDa
         benefits: service.benefits,
         metaTitle: service.seo.metaTitle,
         metaDescription: service.seo.metaDescription,
+        page: service.page,
       },
       ...projects,
       others: cards.filter((card) => card.slug !== service.slug).map(toCard),
@@ -97,27 +112,20 @@ export const loadServicePage = cache(async (slug: string): Promise<ServicePageDa
     const service = findService(slug);
     if (!service) return null;
     return {
-      service: { ...service, process: [], benefits: [], metaTitle: null, metaDescription: null },
+      service: {
+        ...service,
+        informational: service.informational ?? false,
+        metaTitle: SERVICE_SEO[slug]?.metaTitle ?? null,
+        metaDescription: SERVICE_SEO[slug]?.metaDescription ?? null,
+      },
       caseStudies: [],
       relatedProjects: [],
-      others: SERVICES.filter((item) => item.slug !== slug).map(toCard),
+      others: SERVICES.filter((item) => item.slug !== slug).map(staticCard),
     };
   }
 });
 
-const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
-
-/** "Six disciplines": page copy that counts the services follows the console. */
-export function disciplineCount(count: number): string {
-  return `${NUMBER_WORDS[count] ?? count} ${count === 1 ? 'discipline' : 'disciplines'}`;
-}
-
-/** "A, B and C". */
-export function listText(items: readonly string[]): string {
-  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
-}
-
-/** Slugs to prerender at build time: the database's, or the built-in six without one. */
+/** Slugs to prerender at build time: the database's, or the built-in four without one. */
 export async function serviceSlugs(): Promise<Array<{ slug: string }>> {
   return (await loadServiceCards()).map(({ slug }) => ({ slug }));
 }

@@ -33,6 +33,13 @@ import {
   textarea,
   useUnsavedChanges,
 } from '../../form-kit';
+import {
+  EMPTY_SERVICE_PAGE,
+  actionsFromText,
+  actionsToText,
+  type ServiceAction,
+  type ServicePage,
+} from '@/lib/servicePage';
 import { linkText, type AdminProject } from '../projects/project-list';
 import { publishedText } from './service-list';
 
@@ -55,6 +62,18 @@ interface PickedProject {
   caseStudy: boolean;
 }
 
+/** The page document as the form holds it: button sets as "Label | /path" lines. */
+type PageForm = Omit<ServicePage, 'heroActions' | 'ctaActions'> & {
+  heroActions: string;
+  ctaActions: string;
+};
+
+const EMPTY_PAGE_FORM: PageForm = {
+  ...EMPTY_SERVICE_PAGE,
+  heroActions: '',
+  ctaActions: '',
+};
+
 interface FormState {
   title: string;
   slug: string;
@@ -70,6 +89,7 @@ interface FormState {
   published: boolean;
   metaTitle: string;
   metaDescription: string;
+  page: PageForm;
   projects: PickedProject[];
 }
 
@@ -88,6 +108,7 @@ const EMPTY: FormState = {
   published: false,
   metaTitle: '',
   metaDescription: '',
+  page: EMPTY_PAGE_FORM,
   projects: [],
 };
 
@@ -107,6 +128,11 @@ function formFrom(service: Service): FormState {
     published: service.published,
     metaTitle: service.seo.metaTitle ?? '',
     metaDescription: service.seo.metaDescription ?? '',
+    page: {
+      ...service.page,
+      heroActions: actionsToText(service.page.heroActions),
+      ctaActions: actionsToText(service.page.ctaActions),
+    },
     projects: service.projects.map((project) => ({
       id: project.id,
       title: project.title,
@@ -120,12 +146,40 @@ function formFrom(service: Service): FormState {
 /** Steps with nothing typed in are dropped; a step needs a title to be shown. */
 function stepsFrom(steps: ServiceStep[], label: string): ServiceStep[] {
   const kept = steps
-    .map((step) => ({ title: step.title.trim(), body: step.body.trim() }))
-    .filter((step) => step.title || step.body);
+    .map((step) => ({ title: step.title.trim(), caption: step.caption.trim(), body: step.body.trim() }))
+    .filter((step) => step.title || step.caption || step.body);
   if (kept.some((step) => !step.title)) {
     throw new ApiFailure(0, `Every ${label} needs a title.`);
   }
   return kept;
+}
+
+/** A button set, checked here so a mistyped line is named rather than refused whole. */
+function actionsFrom(text: string, label: string): ServiceAction[] {
+  const actions = actionsFromText(text);
+  if (actions.length > 3) throw new ApiFailure(0, `${label}: three buttons at most.`);
+  for (const action of actions) {
+    if (!action.label || !/^\/(?!\/)\S*$/.test(action.href)) {
+      throw new ApiFailure(
+        0,
+        `${label}: write each button as “Label | /path”, with a path on this site — “${action.label || action.href}” is not.`,
+      );
+    }
+  }
+  return actions;
+}
+
+function pageFrom(page: PageForm): ServicePage {
+  const text = Object.fromEntries(
+    (Object.keys(EMPTY_SERVICE_PAGE) as Array<keyof ServicePage>)
+      .filter((key) => key !== 'heroActions' && key !== 'ctaActions')
+      .map((key) => [key, page[key].trim()]),
+  ) as Omit<ServicePage, 'heroActions' | 'ctaActions'>;
+  return {
+    ...text,
+    heroActions: actionsFrom(page.heroActions, 'Hero buttons'),
+    ctaActions: actionsFrom(page.ctaActions, 'Closing buttons'),
+  };
 }
 
 function payloadFrom(form: FormState) {
@@ -148,6 +202,7 @@ function payloadFrom(form: FormState) {
     published: form.published,
     metaTitle: orNull(form.metaTitle),
     metaDescription: orNull(form.metaDescription),
+    page: pageFrom(form.page),
   };
 }
 
@@ -214,6 +269,11 @@ function ServiceForm({
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]): void {
     setForm((current) => ({ ...current, [key]: value }));
+    setMessage(null);
+  }
+
+  function setPage<K extends keyof PageForm>(key: K, value: PageForm[K]): void {
+    setForm((current) => ({ ...current, page: { ...current.page, [key]: value } }));
     setMessage(null);
   }
 
@@ -388,6 +448,30 @@ function ServiceForm({
           </label>
         </FormSection>
 
+        <FormSection title="Page wording">
+          <p className={muted}>
+            Headings and buttons on the service’s page. Leave a field blank for the page’s standard
+            wording. Write each button on its own line as “Label | /path”, for example “Partner With
+            Us | /contact?type=partnership#enquiry”.
+          </p>
+          <PageText id="s-headline" label="Hero headline" hint="Shown in place of the title at the top of the page." value={form.page.headline} max={200} onChange={(v) => setPage('headline', v)} />
+          <PageLines id="s-hero-actions" label="Hero buttons" value={form.page.heroActions} onChange={(v) => setPage('heroActions', v)} />
+          <PageText id="s-card-action" label="Card button" hint="On the Services page, e.g. “Explore Land Development”." value={form.page.cardAction} max={80} onChange={(v) => setPage('cardAction', v)} />
+          <PageText id="s-related-summary" label="Related services line" hint="Shown when another service lists this one. The summary is used if blank." value={form.page.relatedSummary} max={300} multiline onChange={(v) => setPage('relatedSummary', v)} />
+          <PageText id="s-overview-title" label="Overview heading" value={form.page.overviewTitle} max={160} onChange={(v) => setPage('overviewTitle', v)} />
+          <PageText id="s-scope-title" label="Scope heading" hint="Over “What this covers”, e.g. “What We Do”." value={form.page.scopeTitle} max={160} onChange={(v) => setPage('scopeTitle', v)} />
+          <PageText id="s-process-title" label="Process heading" value={form.page.processTitle} max={160} onChange={(v) => setPage('processTitle', v)} />
+          <PageText id="s-process-intro" label="Process introduction" value={form.page.processIntro} max={400} multiline onChange={(v) => setPage('processIntro', v)} />
+          <PageText id="s-process-caption" label="Process graphic caption" hint="The bar under the process graphic." value={form.page.processCaption} max={160} onChange={(v) => setPage('processCaption', v)} />
+          <PageText id="s-benefits-title" label="Benefits heading" hint="e.g. “Why Choose CoBuilt?”." value={form.page.benefitsTitle} max={160} onChange={(v) => setPage('benefitsTitle', v)} />
+          <PageText id="s-passport-note" label="Project Passport™ callout" hint="Shown under the benefits as “Confidence Through Project Passport™”. Left off if blank." value={form.page.passportNote} max={800} multiline onChange={(v) => setPage('passportNote', v)} />
+          <PageText id="s-projects-title" label="Projects heading" hint="With a heading, the projects band shows even before projects are chosen below." value={form.page.projectsTitle} max={160} onChange={(v) => setPage('projectsTitle', v)} />
+          <PageText id="s-projects-body" label="Projects introduction" value={form.page.projectsBody} max={600} multiline onChange={(v) => setPage('projectsBody', v)} />
+          <PageText id="s-cta-title" label="Closing heading" value={form.page.ctaTitle} max={160} onChange={(v) => setPage('ctaTitle', v)} />
+          <PageText id="s-cta-body" label="Closing text" value={form.page.ctaBody} max={600} multiline onChange={(v) => setPage('ctaBody', v)} />
+          <PageLines id="s-cta-actions" label="Closing buttons" value={form.page.ctaActions} onChange={(v) => setPage('ctaActions', v)} />
+        </FormSection>
+
         <FormSection title="Scope of work">
           <ListField id="s-covers" label="What this covers" value={form.covers} onChange={(v) => set('covers', v)} />
           <ListField
@@ -403,6 +487,7 @@ function ServiceForm({
           <StepsField
             idPrefix="s-process"
             noun="step"
+            withCaption
             value={form.process}
             onChange={(v) => set('process', v)}
           />
@@ -502,6 +587,75 @@ function ServiceForm({
   );
 }
 
+/** One line or a short paragraph of page wording. */
+function PageText({
+  id,
+  label,
+  hint,
+  value,
+  max,
+  multiline,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  max: number;
+  multiline?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field id={id} label={label} optional hint={hint}>
+      {multiline ? (
+        <textarea
+          id={id}
+          className={`${textarea} min-h-20`}
+          maxLength={max}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+        />
+      ) : (
+        <input
+          id={id}
+          className={input}
+          maxLength={max}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+        />
+      )}
+    </Field>
+  );
+}
+
+/** A button set, one “Label | /path” per line. */
+function PageLines({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field id={id} label={label} optional hint="Up to three, one per line. Blank for the standard buttons.">
+      <textarea
+        id={id}
+        className={`${textarea} min-h-20 font-mono text-[0.813rem]`}
+        rows={3}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-describedby={`${id}-hint`}
+      />
+    </Field>
+  );
+}
+
 /** A bulleted list edited as one entry per line. */
 function ListField({
   id,
@@ -541,11 +695,14 @@ function moved<T>(items: T[], index: number, by: -1 | 1): T[] {
 function StepsField({
   idPrefix,
   noun,
+  withCaption,
   value,
   onChange,
 }: {
   idPrefix: string;
   noun: string;
+  /** Process steps carry a short label for the process graphic. */
+  withCaption?: boolean;
   value: ServiceStep[];
   onChange: (value: ServiceStep[]) => void;
 }) {
@@ -602,6 +759,23 @@ function StepsField({
                   onChange={(event) => update(index, { title: event.target.value })}
                 />
               </Field>
+              {withCaption ? (
+                <Field
+                  id={`${idPrefix}-${index}-caption`}
+                  label="Graphic label"
+                  optional
+                  hint="A few words under the step in the process graphic, e.g. “Due diligence”."
+                >
+                  <input
+                    id={`${idPrefix}-${index}-caption`}
+                    className={input}
+                    maxLength={60}
+                    value={step.caption}
+                    onChange={(event) => update(index, { caption: event.target.value })}
+                    aria-describedby={`${idPrefix}-${index}-caption-hint`}
+                  />
+                </Field>
+              ) : null}
               <Field id={`${idPrefix}-${index}-body`} label="Description" optional>
                 <textarea
                   id={`${idPrefix}-${index}-body`}
@@ -620,7 +794,7 @@ function StepsField({
           className={btnSmall}
           type="button"
           disabled={value.length >= 12}
-          onClick={() => onChange([...value, { title: '', body: '' }])}
+          onClick={() => onChange([...value, { title: '', caption: '', body: '' }])}
         >
           Add {noun}
         </button>

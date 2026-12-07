@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { slug, uuid } from './common';
+import { EMPTY_SERVICE_PAGE, type ServicePage } from '../servicePage';
 
 /**
  * Service page requests (`/api/admin/services`).
@@ -13,12 +14,71 @@ import { slug, uuid } from './common';
 const listItem = z.string().trim().min(1).max(500);
 const list = z.array(listItem).max(30);
 
-/** A process step or a benefit: a short title and an optional sentence or two. */
+/**
+ * A process step or a benefit: a short title and an optional sentence or two.
+ * A process step's caption is its short label in the process graphic ("Due
+ * diligence" under "Plan"); a benefit leaves it blank.
+ */
 export const serviceStep = z.object({
   title: z.string().trim().min(1).max(160),
+  caption: z.string().trim().max(60).default(''),
   body: z.string().trim().max(1000).default(''),
 });
 export type ServiceStepInput = z.infer<typeof serviceStep>;
+
+const pageText = (max: number) => z.string().trim().max(max).default('');
+
+/** A button: a short label and a path on this site, never an outside address. */
+export const serviceAction = z
+  .object({
+    label: z.string().trim().min(1).max(60),
+    href: z
+      .string()
+      .trim()
+      .max(300)
+      .regex(/^\/(?!\/)\S*$/, 'Must be a path on this site, such as /contact'),
+  })
+  .strict();
+
+/** The page copy beyond the core fields (src/lib/servicePage.ts). Sent whole. */
+export const servicePage = z
+  .object({
+    headline: pageText(200),
+    cardAction: pageText(80),
+    relatedSummary: pageText(300),
+    heroActions: z.array(serviceAction).max(3).default([]),
+    overviewTitle: pageText(160),
+    scopeTitle: pageText(160),
+    processTitle: pageText(160),
+    processIntro: pageText(400),
+    processCaption: pageText(160),
+    benefitsTitle: pageText(160),
+    passportNote: pageText(800),
+    projectsTitle: pageText(160),
+    projectsBody: pageText(600),
+    ctaTitle: pageText(160),
+    ctaBody: pageText(600),
+    ctaActions: z.array(serviceAction).max(3).default([]),
+  })
+  .strict();
+
+// The schema and the plain type must describe the same document.
+const _pageMatches: ServicePage = {} as z.infer<typeof servicePage>;
+void _pageMatches;
+
+/**
+ * Reads a stored page document field by field, so one field that no longer
+ * validates falls back on its own rather than blanking the whole page.
+ */
+export function readServicePage(stored: unknown): ServicePage {
+  const value = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>;
+  const page = { ...EMPTY_SERVICE_PAGE };
+  for (const key of Object.keys(EMPTY_SERVICE_PAGE) as Array<keyof ServicePage>) {
+    const parsed = servicePage.shape[key].safeParse(value[key]);
+    if (parsed.success) (page as Record<string, unknown>)[key] = parsed.data;
+  }
+  return page;
+}
 
 /*
  * No `.default()` here: under `.partial()` a default would fill in a field the
@@ -40,6 +100,7 @@ const serviceBase = {
   published: z.boolean(),
   metaTitle: z.string().trim().max(255).nullable(),
   metaDescription: z.string().trim().max(160).nullable(),
+  page: servicePage,
 };
 
 export const createServiceBody = z
@@ -57,6 +118,7 @@ export const createServiceBody = z
     published: serviceBase.published.default(false),
     metaTitle: serviceBase.metaTitle.default(null),
     metaDescription: serviceBase.metaDescription.default(null),
+    page: serviceBase.page.default(EMPTY_SERVICE_PAGE),
   })
   .strict();
 export type CreateServiceBody = z.infer<typeof createServiceBody>;

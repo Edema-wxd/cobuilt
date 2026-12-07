@@ -517,7 +517,9 @@ export default function HomePage({
                 row stays white rather than showing the grey ground (the count
                 is whatever is published at /admin/services).
               */}
-              <div className="reveal grid grid-cols-1 border-t border-l border-zinc-300 sm:grid-cols-2 md:grid-cols-3">
+              <div
+                className={`reveal grid grid-cols-1 border-t border-l border-zinc-300 sm:grid-cols-2 ${services.length === 4 ? 'xl:grid-cols-4' : 'md:grid-cols-3'}`}
+              >
                 {services.map((service) => (
                   <article
                     key={service.slug}
@@ -540,7 +542,7 @@ export default function HomePage({
                         className={`${uppercaseLink} -mt-1.75 -mb-3.25 inline-flex min-h-target items-center self-start text-[0.719rem] sm:mt-1.5 sm:mb-0 sm:block sm:min-h-0 sm:self-auto`}
                         href={serviceHref(service.slug)}
                       >
-                        Learn more →
+                        {service.cardAction || 'Learn more'} →
                       </a>
                     )}
                   </article>

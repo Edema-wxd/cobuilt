@@ -1,17 +1,26 @@
+import { servicePageOf, type ServicePage } from '@/lib/servicePage';
+
 /**
- * The six disciplines, as the standards document names them.
+ * The four services, in the client's final copy (Services section website
+ * content, 2026): Real Estate Development, Real Estate Investment & Strategic
+ * Partnerships, Land Acquisition, Land Banking & Land Development, and
+ * Facilities, Property & Asset Management.
  *
- * Services are now managed in the admin console and stored in the `services`
- * table (db/migrations/0015_services.sql, which seeded it with exactly this
- * copy). This module is the fallback the service pages render when the
- * database cannot be reached — including during a build with none configured —
- * so editing it no longer changes the live site: edit the service in the
- * console instead. See `./load-services.ts`. (The landing page's service grid
- * still imports `SERVICES` directly; moving it onto the loader is outstanding.)
- *
- * The sixth, Property Investment, is marked informational by the brief and must
- * stay that way: no call to action, and the licensing notice on the page.
+ * Services are managed in the admin console and stored in the `services`
+ * table. db/migrations/0023_four_services.sql writes exactly this copy and
+ * unpublishes the six earlier disciplines. This module is the fallback the
+ * pages render when the database cannot be reached, including during a build
+ * with none configured, so editing it does not change the live site: edit the
+ * service in the console instead. See `./load-services.ts`.
  */
+
+export interface ServiceStepCopy {
+  title: string;
+  /** The short label under the step in the process graphic. */
+  caption: string;
+  /** The longer description in the list under the graphic; blank for none. */
+  body: string;
+}
 
 export interface Service {
   slug: string;
@@ -22,201 +31,305 @@ export interface Service {
   standfirst: string;
   /** Opening paragraphs on the detail page. */
   body: string[];
-  /** What the discipline covers, as a scannable list. */
+  /** What the service covers ("What We Do"), each entry "Label: text". */
   covers: string[];
   /** What a client is handed, in documents rather than adjectives. */
   deliverables: string[];
   /** Who typically engages CoBuilt for this. */
   suitedTo: string[];
-  /** Informational only — no investment is offered or solicited. */
+  process: ServiceStepCopy[];
+  /** "Why choose CoBuilt", each a title and a sentence. */
+  benefits: ServiceStepCopy[];
+  /** Informational only: no investment is offered or solicited. */
   informational?: boolean;
+  /** Headings, buttons and closing copy (src/lib/servicePage.ts). */
+  page: ServicePage;
 }
+
+const step = (title: string, caption: string, body = ''): ServiceStepCopy => ({ title, caption, body });
+const benefit = (title: string, body: string): ServiceStepCopy => ({ title, caption: '', body });
+
+/** The button destinations the copy document asks for. */
+const ACTION = {
+  projects: (label = 'Explore Our Projects') => ({ label, href: '/projects' }),
+  partner: () => ({ label: 'Partner With Us', href: '/contact?type=partnership#enquiry' }),
+  contact: (label = 'Contact Our Team') => ({ label, href: '/contact#enquiry' }),
+};
 
 export const SERVICES: Service[] = [
   {
     slug: 'real-estate-development',
     title: 'Real Estate Development',
     summary:
-      'High-quality residential, commercial, mixed-use and strategic developments.',
+      'Residential, commercial and mixed-use properties built on quality, sustainability and smart technology.',
     standfirst:
-      'We originate and develop residential, commercial, mixed-use and strategic schemes — holding the site, the brief and the programme in one place.',
+      'Residential, commercial and mixed-use properties that combine architectural quality, sound construction, sustainability and modern technology.',
     body: [
-      'Development is the discipline that carries every other one. A site is acquired on a thesis about what it should become, and everything that follows — the design, the capital structure, the construction programme, the sales strategy — either serves that thesis or quietly undermines it.',
-      'CoBuilt develops its own schemes and co-develops with landowners and institutional partners. In both cases the same team holds the project from acquisition to handover, and every mandatory milestone is published to the development’s Project Passport™ as it is reached.',
+      'A great property is defined by how well it serves the people who use it, how efficiently it performs and how well it holds its value. We start with careful research and a clear view of market needs, then coordinate design, engineering, materials and construction so that every decision supports the finished property and its future occupants.',
+      'Buying a property is a major financial and personal commitment, and we plan and deliver with that responsibility in mind. We build for the future, considering how our properties will perform long after construction is complete.',
     ],
     covers: [
-      'Site identification, title verification and acquisition structuring',
-      'Residential, commercial, mixed-use and strategic schemes',
-      'Design development and statutory approvals',
-      'Capital structuring against a costed programme',
-      'Delivery to a published milestone schedule',
-      'Sales, handover and the permanent project record',
+      'Residential: Apartments and penthouses, detached and semi-detached homes, townhouses, multi-family developments, gated estates and integrated communities.',
+      'Commercial: Offices, retail and flexible business spaces designed around operations, accessibility and future adaptability.',
+      'Mixed-use: Residential, commercial, retail and lifestyle functions planned as one connected environment.',
+      'Sustainable: Climate-responsive design, natural light and ventilation, energy- and water-efficient systems, responsible materials and renewable energy where suitable.',
+      'Smart and technology-enabled: Smart home systems, access control, energy monitoring and remote management, supported by Building Information Modelling (BIM) and digital project tools.',
+      'Redevelopment and repositioning: Refurbishing, modernising and repositioning existing assets to improve performance and value.',
     ],
-    deliverables: [
-      'A development appraisal with the market, technical and cost position',
-      'A published milestone programme with dated commitments',
-      'A Project Passport™ entry at every mandatory milestone',
-      'Handover documentation and the completed record archive',
+    deliverables: [],
+    suitedTo: [],
+    process: [
+      step(
+        'Plan',
+        'Due diligence',
+        'Identify opportunities, run legal, technical, environmental and commercial due diligence, and test feasibility and financial viability.',
+      ),
+      step(
+        'Design',
+        'Approvals',
+        'Work with qualified architects, engineers and specialist consultants on coordinated designs, then secure planning, building and statutory approvals.',
+      ),
+      step(
+        'Build',
+        'Construction',
+        'Procure contractors and suppliers through structured processes, and monitor progress, workmanship, cost, safety and compliance.',
+      ),
+      step('Verify', 'Commissioning', 'Inspect, test and commission building systems before completion.'),
+      step(
+        'Handover',
+        'Sales, support',
+        'Manage sales, documentation, warranties, defects and the transition to occupancy.',
+      ),
     ],
-    suitedTo: [
-      'Landowners seeking a development partner rather than a buyer',
-      'Institutions placing capital into Nigerian real assets',
-      'Occupiers commissioning a scheme for their own use',
+    benefits: [
+      benefit('Designed around people', 'Comfort, privacy, convenience and everyday function come first.'),
+      benefit(
+        'Quality built in',
+        'Quality checks run through design, procurement, construction, testing and handover.',
+      ),
+      benefit(
+        'Sustainable ownership',
+        'We plan for energy use, maintenance and operating costs from the start.',
+      ),
+      benefit(
+        'Technical excellence',
+        'Architecture, engineering, construction and commercial expertise work as one team.',
+      ),
+      benefit(
+        'Innovation with purpose',
+        'We adopt technology only where it improves security, efficiency or building performance.',
+      ),
+      benefit(
+        'Transparent development',
+        'Clear communication, documented processes and structured reporting throughout.',
+      ),
     ],
+    page: servicePageOf({
+      headline: 'Developing Exceptional Spaces. Creating Enduring Value.',
+      cardAction: 'Explore Real Estate Development',
+      relatedSummary: 'Thoughtfully designed residential, commercial and mixed-use properties.',
+      heroActions: [ACTION.projects('Explore Our Developments'), ACTION.contact('Speak to Our Team')],
+      overviewTitle: 'More Than Buildings. Places Built for Life.',
+      scopeTitle: 'What We Do',
+      processTitle: 'From Opportunity to Occupancy',
+      processIntro: 'Strategic planning, technical expertise and commercial discipline at every stage.',
+      processCaption: 'Project Passport™: milestone visibility at every stage',
+      benefitsTitle: 'Why Choose CoBuilt?',
+      passportNote:
+        'Project Passport™ gives authorised stakeholders structured visibility into development milestones, progress updates, verified documentation and quality information. Making relevant project information easier to access strengthens confidence and accountability throughout the journey.',
+      projectsTitle: 'Discover the Places We Are Creating',
+      projectsBody:
+        'See how thoughtful design, construction quality and responsible development come together across our portfolio: Completed Developments, Ongoing Developments and Upcoming Developments.',
+      ctaTitle: 'Your Next Property Should Be More Than an Address.',
+      ctaBody:
+        'Whether you are looking for your next home, a commercial property or a future development opportunity, we would welcome the chance to discuss your requirements. Discover properties developed with purpose, managed with care and built around long-term value.',
+      ctaActions: [ACTION.projects('Explore Our Properties'), ACTION.contact()],
+    }),
   },
   {
-    slug: 'construction-management',
-    title: 'Construction Management',
+    slug: 'real-estate-investment',
+    title: 'Real Estate Investment & Strategic Partnerships',
     summary:
-      'Project execution focused on quality craftsmanship, cost efficiency, safety and timely delivery.',
+      'Disciplined research, due diligence and responsible capital for sustainable long-term value.',
     standfirst:
-      'Construction managed on site, against a published programme, with progress recorded as it happens rather than reconstructed afterwards.',
+      'We identify and evaluate real estate opportunities through disciplined research, comprehensive due diligence and financial analysis, then deploy capital responsibly to create assets that deliver sustainable long-term value.',
     body: [
-      'Construction is where a development stops being a document. Our construction management teams hold the four things that decide whether the document survives contact with the site: the quality of the work, the cost, the safety of the people doing it, and the date.',
-      'Progress is recorded at the point it happens — dated photography, inspection records and certificates attached to the milestone they belong to. That record is what makes a published programme a commitment rather than a forecast.',
+      'Good real estate investment starts with understanding. Before committing capital, we combine market research, rigorous due diligence and financial analysis, so each opportunity is judged on its fundamentals and its long-term potential.',
+      'Because we also develop, build and manage property, we assess opportunities with a practical view of how they will be delivered and how they will perform once complete.',
     ],
     covers: [
-      'Contractor procurement, tendering and contract administration',
-      'Site supervision and workmanship inspection',
-      'Cost control, valuations and variation management',
-      'Health, safety and environmental compliance on site',
-      'Programme management and progress reporting',
-      'Snagging, practical completion and defects management',
+      'Direct investment: We invest directly in real estate opportunities that we have researched and evaluated thoroughly.',
+      'Strategic partnerships: We collaborate with partners through appropriately structured agreements that align objectives, responsibilities and governance.',
+      'Opportunity evaluation: Research, due diligence and financial analysis inform every investment decision.',
+      'Responsible capital deployment: We commit capital with a clear understanding of risks, requirements and long-term value.',
     ],
-    deliverables: [
-      'A procurement strategy and tender report',
-      'Monthly progress reports with dated site photography',
-      'Milestone certificates filed to the Project Passport™',
-      'An as-built record and defects schedule at completion',
+    deliverables: [],
+    suitedTo: [],
+    process: [
+      step('Research', 'Market, location'),
+      step('Diligence', 'Legal, technical'),
+      step('Structure', 'Direct or partnered'),
+      step('Deploy', 'Responsible capital'),
     ],
-    suitedTo: [
-      'Owners who need the programme held rather than reported on',
-      'Developers appointing a construction manager for a single scheme',
-      'Institutions requiring auditable site documentation',
+    benefits: [
+      benefit('Disciplined research', 'Decisions rest on evidence, not assumptions.'),
+      benefit(
+        'Comprehensive due diligence',
+        'Legal, technical, environmental and commercial risks are examined before we commit.',
+      ),
+      benefit(
+        'Lifecycle insight',
+        'Our development and management experience informs how we assess each opportunity.',
+      ),
+      benefit(
+        'Aligned partnerships',
+        'Clear structures and governance keep every party working toward the same goal.',
+      ),
     ],
+    page: servicePageOf({
+      headline: 'Strategic Opportunities. Responsible Investment. Sustainable Growth.',
+      cardAction: 'Explore Real Estate Investment',
+      relatedSummary: 'Responsible investment and collaboration built on disciplined analysis.',
+      heroActions: [ACTION.partner(), ACTION.contact()],
+      overviewTitle: 'Investment With Discipline and Purpose',
+      scopeTitle: 'What We Do',
+      processTitle: 'From Opportunity to Investment',
+      processCaption: 'Disciplined analysis at every stage',
+      benefitsTitle: 'Why Invest With CoBuilt?',
+      ctaTitle: 'Let’s Explore the Opportunity Together.',
+      ctaBody:
+        'If you are considering a real estate investment or a strategic partnership, we would welcome a conversation about your objectives and how we might work together.',
+      ctaActions: [ACTION.partner(), ACTION.contact()],
+    }),
   },
   {
-    slug: 'development-management',
-    title: 'Development Management',
-    summary: 'Every stage from concept to completion, coordinated efficiently and professionally.',
+    slug: 'land-development',
+    title: 'Land Acquisition, Land Banking & Land Development',
+    summary: 'Strategic land, master-planned and made development-ready.',
     standfirst:
-      'One accountable team coordinating consultants, contractors, approvals and capital from concept through to completion.',
+      'We identify, acquire and develop strategically positioned land that can support residential, commercial and integrated community developments.',
     body: [
-      'Development management is the discipline of keeping a project coherent. A scheme has a dozen parties with a dozen reasonable priorities, and the brief, the budget and the programme have to survive all of them.',
-      'We act as the client’s single point of accountability: appointing and holding the consultant team, driving the statutory process, keeping the cost plan honest, and reporting the programme as it stands rather than as it was hoped.',
+      'Every great development begins with the right land. Through responsible acquisition, comprehensive due diligence, master planning and infrastructure development, we transform land into functional, development-ready and valuable real estate assets.',
     ],
     covers: [
-      'Brief development and feasibility coordination',
-      'Consultant appointment and management',
-      'Statutory approvals and stakeholder engagement',
-      'Cost planning, cash flow and drawdown management',
-      'Risk registers and programme management',
-      'Reporting to owners, lenders and boards',
+      'Land acquisition: We identify and acquire strategically positioned land after careful assessment of location, ownership and development potential.',
+      'Land banking: We hold well-located land for future development, with its long-term potential in view.',
+      'Land development: We prepare land through master planning and infrastructure development, ready for residential, commercial and integrated community projects.',
     ],
-    deliverables: [
-      'A project execution plan with roles and decision gates',
-      'A cost plan and cash flow updated at each stage',
-      'A risk register reviewed and reported monthly',
-      'Board-ready progress reports at an agreed cadence',
+    deliverables: [],
+    suitedTo: [],
+    process: [
+      step('Identify', 'Strategic land'),
+      step('Diligence', 'Title, risk'),
+      step('Acquire', 'Responsibly'),
+      step('Plan', 'Master plan'),
+      step('Prepare', 'Infrastructure'),
     ],
-    suitedTo: [
-      'Landowners and family offices without an in-house team',
-      'Corporates delivering a scheme outside their core business',
-      'Lenders requiring independent development oversight',
+    benefits: [
+      benefit('Strategic selection', 'We look for land with real potential, not just availability.'),
+      benefit(
+        'Thorough due diligence',
+        'Ownership, constraints and material risks are understood before we commit.',
+      ),
+      benefit('Master planning', 'Land is planned as a whole, with infrastructure and future use in mind.'),
+      benefit(
+        'Development expertise',
+        'Our experience across the real estate lifecycle shapes every land decision.',
+      ),
     ],
+    page: servicePageOf({
+      headline: 'Unlocking the Potential of Land.',
+      cardAction: 'Explore Land Development',
+      relatedSummary: 'Unlocking the potential of strategically located land.',
+      heroActions: [ACTION.partner(), ACTION.contact('Speak to Our Team')],
+      overviewTitle: 'From Raw Land to Development-Ready Asset',
+      scopeTitle: 'What We Do',
+      processTitle: 'From Land to Opportunity',
+      processCaption: 'Development-ready land',
+      benefitsTitle: 'Why Work With CoBuilt?',
+      ctaTitle: 'Let’s Unlock the Potential of Your Land.',
+      ctaBody:
+        'If you own land, are looking to acquire it, or want to explore a development partnership, we would welcome a conversation about what it could become.',
+      ctaActions: [ACTION.partner(), ACTION.contact()],
+    }),
   },
   {
-    slug: 'project-advisory',
-    title: 'Project Advisory',
-    summary:
-      'Feasibility studies, commercial assessment, procurement planning and development strategy.',
+    slug: 'property-asset-management',
+    title: 'Facilities, Property & Asset Management',
+    summary: 'Preventive maintenance, transparent costs and long-term value protection.',
     standfirst:
-      'The work that happens before a commitment: whether a scheme stacks up, in what form, and at what cost and risk.',
+      'We manage properties so they keep performing, keep their value and keep their occupants satisfied long after construction ends.',
     body: [
-      'Most development losses are decided before a contractor is appointed. Advisory is where that is prevented — testing the market position, the technical constraints and the cost base against each other, and saying plainly when a scheme does not work in its current form.',
-      'We produce appraisals that a board, a lender or a partner can act on, with the assumptions visible and the sensitivities tested rather than buried.',
+      'We believe a property’s success should be measured not only by its quality at completion but also by how well it performs throughout its operational life. Our management approach protects that performance, and the value that comes with it.',
     ],
     covers: [
-      'Market and demand assessment',
-      'Technical and planning feasibility',
-      'Development appraisals and sensitivity analysis',
-      'Procurement strategy and contract route selection',
-      'Highest-and-best-use and option studies',
-      'Independent review of an existing scheme',
+      'Preventive maintenance: Planned upkeep that addresses issues early and extends the life of buildings and systems.',
+      'Transparent operating costs: Clear, documented reporting so owners understand what a property costs to run.',
+      'Responsible energy management: Practical measures to monitor and reduce energy consumption.',
+      'Occupant satisfaction: Responsive service that keeps residents and tenants comfortable and confident.',
+      'Long-term asset preservation: Decisions that protect condition, performance and value over time.',
     ],
-    deliverables: [
-      'A feasibility report with stated assumptions and sensitivities',
-      'An appraisal model with the option comparison',
-      'A procurement and contracting recommendation',
-      'A written view on the risks worth pricing and the ones worth avoiding',
+    deliverables: [],
+    suitedTo: [],
+    process: [
+      step('Maintain', 'Preventive care'),
+      step('Optimise', 'Energy use'),
+      step('Report', 'Clear costs'),
+      step('Preserve', 'Long-term value'),
     ],
-    suitedTo: [
-      'Owners deciding what to do with a site',
-      'Investors testing a scheme before committing capital',
-      'Boards seeking an independent second opinion',
+    benefits: [
+      benefit(
+        'Built-in knowledge',
+        'We understand how properties are designed and constructed, which helps us manage them well.',
+      ),
+      benefit('Cost clarity', 'Operating costs are reported openly, with no surprises.'),
+      benefit('Efficiency focus', 'Energy and resource use are managed responsibly.'),
+      benefit(
+        'Long-term view',
+        'We manage for how a property performs in years to come, not only today.',
+      ),
     ],
-  },
-  {
-    slug: 'asset-and-property-management',
-    title: 'Asset & Property Management',
-    summary: 'Preserving and enhancing the long-term value of completed developments.',
-    standfirst:
-      'Completed developments operated so that the quality they were built to is still there in ten years.',
-    body: [
-      'A development is judged long after handover. Asset and property management is how the standard holds: planned maintenance rather than reactive repair, service charges that are accounted for openly, and tenant relationships that are managed rather than endured.',
-      'Because we manage assets we also built, the maintenance plan starts from the as-built record rather than from guesswork — and the Passport archive stays useful well past practical completion.',
-    ],
-    covers: [
-      'Facilities and planned preventative maintenance',
-      'Service charge budgeting, accounting and reporting',
-      'Tenant management, lettings and renewals',
-      'Compliance, inspections and statutory testing',
-      'Refurbishment and asset improvement planning',
-      'Performance reporting to owners',
-    ],
-    deliverables: [
-      'An asset management plan with a maintenance calendar',
-      'Audited service charge budgets and reconciliations',
-      'Quarterly performance and compliance reporting',
-      'A maintained as-built and certification archive',
-    ],
-    suitedTo: [
-      'Owners of completed residential and commercial schemes',
-      'Estate and facility boards seeking professional management',
-      'Investors holding Nigerian real assets at a distance',
-    ],
-  },
-  {
-    slug: 'property-investment',
-    title: 'Property Investment',
-    summary:
-      'Information only. No investment is offered or solicited pending regulatory licensing.',
-    standfirst:
-      'Information about how property investment works alongside a CoBuilt development. This is not an offer, and nothing on this page solicits investment.',
-    body: [
-      'CoBuilt Investment Partners is not currently licensed to offer or solicit investment in Nigeria, and does not do so. This page exists because people ask, and because the honest answer is more useful than silence: it explains how investment would sit alongside a development, and what has to be in place before we could discuss it.',
-      'What you can do today is register your interest. That records nothing more than a wish to be contacted when the position changes, and it carries no obligation on either side.',
-    ],
-    covers: [
-      'How a development is capitalised, in general terms',
-      'The role of equity, debt and off-plan sales in a scheme',
-      'What a Project Passport™ lets any stakeholder verify independently',
-      'The approvals and licences required before an offer could be made',
-      'What the planned Investor Portal would and would not do',
-      'How to register interest without committing to anything',
-    ],
-    deliverables: [
-      'Written answers to information requests, with no offer attached',
-      'Notification when the regulatory position changes, if you ask for it',
-      'Access to the same public project records everyone else sees',
-    ],
-    suitedTo: [
-      'Anyone wanting to understand the regulatory position plainly',
-      'Prospective partners who will wait for the licences',
-    ],
-    informational: true,
+    page: servicePageOf({
+      headline: 'Protecting Value Beyond Completion.',
+      cardAction: 'Explore Property & Asset Management',
+      relatedSummary: 'Protecting the performance and value of completed properties.',
+      heroActions: [ACTION.contact(), ACTION.partner()],
+      overviewTitle: 'Performance Over the Life of a Property',
+      scopeTitle: 'Our Approach',
+      processTitle: 'Managing Value Over Time',
+      processCaption: 'Occupant satisfaction at the centre of every decision',
+      benefitsTitle: 'Why Choose CoBuilt?',
+      ctaTitle: 'Let’s Improve the Performance of Your Property.',
+      ctaBody:
+        'Whether you own, invest in or occupy a property, we would welcome a conversation about protecting its performance and value.',
+      ctaActions: [ACTION.contact(), ACTION.partner()],
+    }),
   },
 ];
+
+/** SEO fields from the copy document, by slug: the console's page title and search description. */
+export const SERVICE_SEO: Record<string, { metaTitle: string; metaDescription: string }> = {
+  'real-estate-development': {
+    metaTitle: 'Real Estate Development | CoBuilt Investment Partners',
+    metaDescription:
+      'Residential, commercial and mixed-use developments built on quality, sustainability and smart technology. Explore CoBuilt’s developments.',
+  },
+  'real-estate-investment': {
+    metaTitle: 'Real Estate Investment & Partnerships | CoBuilt',
+    metaDescription:
+      'Disciplined research, due diligence and responsible capital deployment through direct investment and strategic partnerships.',
+  },
+  'land-development': {
+    metaTitle: 'Land Acquisition & Development | CoBuilt',
+    metaDescription:
+      'Strategic land acquisition, land banking and land development, from due diligence and master planning to infrastructure.',
+  },
+  'property-asset-management': {
+    metaTitle: 'Facilities & Asset Management | CoBuilt',
+    metaDescription:
+      'Preventive maintenance, transparent operating costs and responsible energy management to protect property value over time.',
+  },
+};
 
 export function findService(slug: string): Service | undefined {
   return SERVICES.find((service) => service.slug === slug);

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import CtaBand from '../../../components/CtaBand';
 import PageHero from '../../../components/PageHero';
+import ProcessGraphic from '../../../components/ProcessGraphic';
 import SiteLayout from '../../../components/SiteLayout';
 import {
   bodyCopy,
@@ -17,7 +18,8 @@ import {
   titleMd,
   uppercaseLink,
 } from '../../../components/sections';
-import { btnOutlineOnDark, btnWhite, container, eyebrow, media } from '../../../components/ui';
+import { btnOutline, btnOutlineOnDark, btnWhite, container, eyebrow, media } from '../../../components/ui';
+import { labelled } from '@/lib/servicePage';
 import { STATUS_CLASS, STATUS_LABEL, cssUrl } from '../../projects/[slug]/project-shared';
 import { loadServicePage, serviceSlugs, type ServiceProject } from '../load-services';
 import { serviceHref } from '../services';
@@ -28,11 +30,15 @@ import { serviceHref } from '../services';
  * One page per published service, managed in the admin console. The page is
  * prerendered and regenerated at most once a minute, so an edit or a publish in
  * the console is live within the minute; a service published after the build
- * is rendered on its first request. Without a database the six built-in
+ * is rendered on its first request. Without a database the four built-in
  * services render from `../services.ts` (see `../load-services.ts`).
  *
- * The sections run overview and scope, process, benefits, deliverables, case
- * studies, related projects and the other disciplines, then the contact band.
+ * The sections follow the client's services copy: hero, overview, what we do,
+ * how we work (the process graphic), why choose CoBuilt with the Project
+ * Passport™ callout, deliverables, case studies, related projects and related
+ * services, then the closing band. Headings, buttons and closing copy come
+ * from the service's page document (src/lib/servicePage.ts); a blank one
+ * falls back to the wording below.
  * Any section with nothing in it is left out, and the bands alternate white and
  * grey over whichever remain, so a missing section never leaves two of the same
  * colour running together.
@@ -89,16 +95,23 @@ export default async function Page({ params }: PageProps) {
 
   const { service, caseStudies, relatedProjects, others } = page;
 
+  const { page: copy } = service;
+
   const bands: Band[] = [
     {
       key: 'overview',
       render: (tone) => (
-        <section key="overview" className={tone}>
+        <section key="overview" className={tone} aria-labelledby={copy.overviewTitle ? 'overview-title' : undefined}>
           <div
-            className={`${container} reveal-stagger grid grid-cols-1 items-start gap-8 md:grid-cols-[1.25fr_1fr] md:gap-14`}
+            className={`${container} reveal-stagger grid grid-cols-1 items-start gap-8 ${service.suitedTo.length > 0 ? 'md:grid-cols-[1.25fr_1fr] md:gap-14' : ''}`}
           >
-            <div className="flex flex-col gap-5">
+            <div className="flex max-w-180 flex-col gap-5">
               <p className={eyebrow}>Overview</p>
+              {copy.overviewTitle ? (
+                <h2 className={titleMd} id="overview-title">
+                  {copy.overviewTitle}
+                </h2>
+              ) : null}
               {service.body.map((paragraph, index) => (
                 <p key={index} className={bodyCopy}>
                   {paragraph}
@@ -107,38 +120,16 @@ export default async function Page({ params }: PageProps) {
               {!service.informational ? <p className={notice}>{NOTICE_TEXT}</p> : null}
             </div>
 
-            {service.covers.length > 0 || service.suitedTo.length > 0 ? (
-              <div className="flex flex-col gap-px border border-zinc-300 bg-zinc-300">
-                {service.covers.length > 0 ? (
-                  <div className="flex flex-col gap-3.5 bg-white p-6 sm:p-7.5">
-                    <h2 className={`${cardTitle} tracking-[0.16em]`}>What this covers</h2>
-                    <ul className="flex flex-col gap-2.5">
-                      {service.covers.map((item, index) => (
-                        <li
-                          key={index}
-                          className="flex gap-3 text-[0.906rem] leading-[1.6] text-zinc-700"
-                        >
-                          <span className="text-rust" aria-hidden="true">
-                            ◈
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-                {service.suitedTo.length > 0 ? (
-                  <div className="flex flex-col gap-3.5 bg-white p-6 sm:p-7.5">
-                    <h2 className={`${cardTitle} tracking-[0.16em]`}>Suited to</h2>
-                    <ul className="flex flex-col gap-2.5">
-                      {service.suitedTo.map((item, index) => (
-                        <li key={index} className="text-[0.906rem] leading-[1.6] text-zinc-700">
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
+            {service.suitedTo.length > 0 ? (
+              <div className="flex flex-col gap-3.5 border border-zinc-300 bg-white p-6 sm:p-7.5">
+                <h2 className={`${cardTitle} tracking-[0.16em]`}>Suited to</h2>
+                <ul className="flex flex-col gap-2.5">
+                  {service.suitedTo.map((item, index) => (
+                    <li key={index} className="text-[0.906rem] leading-[1.6] text-zinc-700">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
           </div>
@@ -147,33 +138,79 @@ export default async function Page({ params }: PageProps) {
     },
   ];
 
+  if (service.covers.length > 0) {
+    bands.push({
+      key: 'scope',
+      render: (tone) => (
+        <section key="scope" className={tone} aria-labelledby="scope-title">
+          <div className={container}>
+            <div className={`${sectionHead} mb-8 max-w-165 sm:mb-11`}>
+              <p className={eyebrow}>{service.title}</p>
+              <h2 className={titleMd} id="scope-title">
+                {copy.scopeTitle || 'What this covers'}
+              </h2>
+            </div>
+            {/* Cell borders, as for the benefits: the number of entries is the editor's. */}
+            <ul className="reveal grid grid-cols-1 border-t border-l border-zinc-300 sm:grid-cols-2 md:grid-cols-3">
+              {service.covers.map((item, index) => {
+                const { label, text } = labelled(item);
+                return (
+                  <li
+                    key={index}
+                    className="flex flex-col gap-3 border-r border-b border-zinc-300 bg-white p-6 sm:p-7.5"
+                  >
+                    <span className={`${glyph} text-orange`} aria-hidden="true">
+                      ◈
+                    </span>
+                    {label ? <h3 className={`${cardTitle} tracking-[0.16em]`}>{label}</h3> : null}
+                    <p className={cardBody}>{text}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      ),
+    });
+  }
+
   if (service.process.length > 0) {
+    const detailed = service.process.filter((step) => step.body);
     bands.push({
       key: 'process',
       render: (tone) => (
         <section key="process" className={tone} aria-labelledby="process-title">
           <div className={container}>
-            <div className={`${sectionHead} max-w-165`}>
-              <p className={eyebrow}>Process</p>
+            <div className={`${sectionHead} mb-8 max-w-165 sm:mb-11`}>
+              <p className={eyebrow}>How we work</p>
               <h2 className={titleMd} id="process-title">
-                How the work runs
+                {copy.processTitle || 'How the work runs'}
               </h2>
+              {copy.processIntro ? <p className={bodyCopy}>{copy.processIntro}</p> : null}
             </div>
-            {/* The index page's "Working with CoBuilt" steps, ruled between columns. */}
-            <ol className="reveal-stagger mt-8 grid grid-cols-1 gap-7 sm:mt-11 sm:grid-cols-2 sm:gap-x-0 sm:gap-y-9 md:grid-cols-4 md:gap-x-0">
-              {service.process.map((step, index) => (
-                <li
-                  key={index}
-                  className="flex flex-col gap-3.25 sm:border-r sm:border-zinc-300 sm:px-7 sm:max-md:odd:pl-0 sm:max-md:even:border-r-0 md:[&:nth-child(4n)]:border-r-0 md:[&:nth-child(4n)]:pr-0 md:[&:nth-child(4n+1)]:pl-0 sm:last:border-r-0"
-                >
-                  <span className="font-mono text-[2rem] leading-none font-light text-rust">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <h3 className={`${cardTitle} tracking-[0.16em]`}>{step.title}</h3>
-                  {step.body ? <p className={cardBody}>{step.body}</p> : null}
-                </li>
-              ))}
-            </ol>
+
+            <ProcessGraphic
+              steps={service.process.map(({ title, caption }) => ({ title, caption }))}
+              caption={copy.processCaption}
+            />
+
+            {detailed.length > 0 ? (
+              <ol className="reveal-stagger mt-9 grid grid-cols-1 gap-x-12 gap-y-6 sm:mt-11 md:grid-cols-2">
+                {service.process.map((step, index) =>
+                  step.body ? (
+                    <li key={index} className="flex gap-4">
+                      <span className="font-mono text-[1.25rem] leading-none font-light text-rust">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <div className="flex flex-col gap-1.5">
+                        <h3 className={`${cardTitle} tracking-[0.16em]`}>{step.title}</h3>
+                        <p className={cardBody}>{step.body}</p>
+                      </div>
+                    </li>
+                  ) : null,
+                )}
+              </ol>
+            ) : null}
           </div>
         </section>
       ),
@@ -187,9 +224,10 @@ export default async function Page({ params }: PageProps) {
         <section key="benefits" className={tone} aria-labelledby="benefits-title">
           <div className={container}>
             <div className={`${sectionHead} mb-8 max-w-165 sm:mb-11`}>
-              <p className={eyebrow}>Benefits</p>
+              <p className={eyebrow}>Why CoBuilt</p>
               <h2 className={titleMd} id="benefits-title">
-                {service.informational ? 'Why the position is explained' : 'What it gives you'}
+                {copy.benefitsTitle ||
+                  (service.informational ? 'Why the position is explained' : 'What it gives you')}
               </h2>
             </div>
             {/*
@@ -211,6 +249,21 @@ export default async function Page({ params }: PageProps) {
                 </li>
               ))}
             </ul>
+
+            {copy.passportNote ? (
+              <div className="reveal mt-8 flex flex-col gap-3 border-l-3 border-orange bg-white p-6 sm:mt-10 sm:p-8">
+                <h3 className="text-[1.25rem] leading-[1.3] font-normal text-ink">
+                  Confidence Through Project Passport™
+                </h3>
+                <p className={`${bodyCopy} max-w-180`}>{copy.passportNote}</p>
+                <a
+                  className={`${uppercaseLink} inline-flex min-h-target items-center self-start text-[0.719rem]`}
+                  href="/passport"
+                >
+                  How Project Passport™ works →
+                </a>
+              </div>
+            ) : null}
           </div>
         </section>
       ),
@@ -282,7 +335,7 @@ export default async function Page({ params }: PageProps) {
     });
   }
 
-  if (relatedProjects.length > 0) {
+  if (relatedProjects.length > 0 || copy.projectsTitle) {
     bands.push({
       key: 'related',
       render: (tone) => (
@@ -292,21 +345,22 @@ export default async function Page({ params }: PageProps) {
               <div className={`${sectionHead} max-w-165`}>
                 <p className={eyebrow}>Related projects</p>
                 <h2 className={titleMd} id="related-title">
-                  {caseStudies.length > 0 ? 'More of this work' : 'Where this work is happening'}
+                  {copy.projectsTitle ||
+                    (caseStudies.length > 0 ? 'More of this work' : 'Where this work is happening')}
                 </h2>
+                {copy.projectsBody ? <p className={bodyCopy}>{copy.projectsBody}</p> : null}
               </div>
-              <a
-                className={`${uppercaseLink} inline-flex min-h-target items-center self-start text-[0.719rem] sm:self-auto`}
-                href="/projects"
-              >
-                All projects →
+              <a className={`${btnOutline} self-start sm:self-auto`} href="/projects">
+                Explore Our Projects
               </a>
             </div>
-            <div className="reveal-stagger grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
-              {relatedProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
-            </div>
+            {relatedProjects.length > 0 ? (
+              <div className="reveal-stagger grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
+                {relatedProjects.map((project) => (
+                  <ProjectCard key={project.id} project={project} />
+                ))}
+              </div>
+            ) : null}
           </div>
         </section>
       ),
@@ -320,9 +374,9 @@ export default async function Page({ params }: PageProps) {
         <section key="others" className={tone} aria-labelledby="other-services-title">
           <div className={container}>
             <div className={`${sectionHead} mb-7 max-w-165 sm:mb-9`}>
-              <p className={eyebrow}>The other disciplines</p>
+              <p className={eyebrow}>Across the lifecycle</p>
               <h2 className={titleMd} id="other-services-title">
-                Often engaged alongside this
+                Related Services
               </h2>
             </div>
 
@@ -340,12 +394,13 @@ export default async function Page({ params }: PageProps) {
                     ◈
                   </span>
                   <h3 className={`${cardTitle} tracking-[0.16em]`}>{item.title}</h3>
-                  <p className={cardBody}>{item.summary}</p>
+                  <p className={cardBody}>{item.relatedSummary || item.summary}</p>
                   <a
                     className={`${uppercaseLink} mt-auto inline-flex min-h-target items-center self-start pt-2 text-[0.719rem]`}
                     href={serviceHref(item.slug)}
                   >
                     {item.informational ? 'Read the position →' : 'Learn more →'}
+                    <span className="sr-only"> about {item.title}</span>
                   </a>
                 </article>
               ))}
@@ -360,8 +415,10 @@ export default async function Page({ params }: PageProps) {
     <SiteLayout current="/services">
       <main>
         <PageHero
-          eyebrow={service.informational ? 'Information only' : 'Our services'}
-          title={service.title}
+          eyebrow={
+            service.informational ? 'Information only' : copy.headline ? service.title : 'Our services'
+          }
+          title={copy.headline || service.title}
           standfirst={service.standfirst || service.summary}
           trail={[
             { label: 'Home', href: '/' },
@@ -373,6 +430,18 @@ export default async function Page({ params }: PageProps) {
               <a className={btnOutlineOnDark} href="/#register">
                 Register your interest
               </a>
+            ) : copy.heroActions.length > 0 ? (
+              <>
+                {copy.heroActions.map((action, index) => (
+                  <a
+                    key={`${action.label}${action.href}`}
+                    className={index === 0 ? btnWhite : btnOutlineOnDark}
+                    href={action.href}
+                  >
+                    {action.label}
+                  </a>
+                ))}
+              </>
             ) : (
               <>
                 <a className={btnWhite} href="/contact">
@@ -410,8 +479,12 @@ export default async function Page({ params }: PageProps) {
           />
         ) : (
           <CtaBand
-            title={`Talk to us about ${service.title.toLowerCase()}`}
-            body="Send the site, the brief or the problem, and we will come back with a view on feasibility, programme and cost — in writing."
+            title={copy.ctaTitle || `Talk to us about ${service.title.toLowerCase()}`}
+            body={
+              copy.ctaBody ||
+              'Send the site, the brief or the problem, and we will come back with a view on feasibility, programme and cost — in writing.'
+            }
+            actions={copy.ctaActions}
             notice
           />
         )}

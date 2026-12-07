@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import CtaBand from '../../components/CtaBand';
 import PageHero from '../../components/PageHero';
+import ProcessGraphic from '../../components/ProcessGraphic';
 import SiteLayout from '../../components/SiteLayout';
 import {
   bodyCopy,
@@ -15,49 +16,47 @@ import {
   uppercaseLink,
 } from '../../components/sections';
 import { btnWhite, btnOutlineOnDark, container, eyebrow } from '../../components/ui';
-import { disciplineCount, listText, loadServiceCards } from './load-services';
+import { loadServiceCards } from './load-services';
 import { serviceHref } from './services';
 
 /**
  * Services index — `/services`.
  *
- * The landing page's six service cards each carried a "Learn more →" link that
- * went to the newsletter form. They now go to `/services/[slug]`, and this page
- * is where the nav's Services item lands.
- *
- * The cards are the landing page's own grid, which is the pattern the
- * handover says to extend rather than replace. They list the published
- * services from the console, in its order, falling back to the built-in six
- * when the database cannot be reached (`./load-services.ts`).
+ * The client's services landing page copy: the hero, the service cards, the
+ * "One Integrated Approach" graphic and the closing band. The cards list the
+ * published services from the console, in its order, falling back to the
+ * built-in four when the database cannot be reached (`./load-services.ts`);
+ * the rest of the page is fixed copy.
  */
 
 // Regenerated at most once a minute, so a service published, renamed or
 // reordered in the console reaches this page within the minute.
 export const revalidate = 60;
 
-// The count and the names follow the services published in the console.
-export async function generateMetadata(): Promise<Metadata> {
-  const services = await loadServiceCards();
-  return {
-    title: 'Services',
-    description: `${disciplineCount(services.length)} delivered under one governance framework by CoBuilt Investment Partners — ${listText(services.map((service) => service.title))}.`,
-  };
-}
+export const metadata: Metadata = {
+  // `absolute`: the house name is already in this title.
+  title: { absolute: 'Our Services | CoBuilt Investment Partners' },
+  description:
+    'Real estate development, investment, land acquisition and asset management from one integrated partner. Explore CoBuilt’s services.',
+};
 
-const STEPS: Array<[string, string, string]> = [
-  ['01', 'Enquire', 'Tell us about the site, brief or scheme you have in mind.'],
-  [
-    '02',
-    'Appraise',
-    'We prepare a feasibility appraisal covering market, technical and cost position.',
-  ],
-  ['03', 'Deliver', 'Design, procurement and construction managed against a published programme.'],
-  ['04', 'Hand over', 'Practical completion, documentation and a permanent Passport archive.'],
+/** The integrated approach graphic: the four services as one lifecycle. */
+const LIFECYCLE = [
+  { title: 'Land', caption: 'Secure the land' },
+  { title: 'Investment', caption: 'Fund and partner' },
+  { title: 'Development', caption: 'Design and build' },
+  { title: 'Management', caption: 'Operate and protect' },
 ];
+
+/** Card columns from `md` up, so four cards sit two by two rather than three and one. */
+const CARD_COLUMNS: Record<number, string> = {
+  1: 'md:grid-cols-1',
+  2: 'md:grid-cols-2',
+  4: 'md:grid-cols-2 xl:grid-cols-4',
+};
 
 export default async function Services() {
   const services = await loadServiceCards();
-  const count = disciplineCount(services.length);
 
   return (
     <SiteLayout current="/services">
@@ -66,31 +65,29 @@ export default async function Services() {
           eyebrow="Our services"
           title={
             <>
-              {count}, one <em>governance</em> framework.
+              Creating Value Across the <em>Real Estate Lifecycle</em>
             </>
           }
-          standfirst="From feasibility through to practical completion, handover and the operation of the finished asset — delivered by one organisation and recorded as the work happens."
+          standfirst="CoBuilt Investment Partners is an integrated real estate development and investment company. From land to long-term management, every decision we make today is meant to improve the quality, sustainability and value of what we build tomorrow."
           actions={
             <>
-              <a className={btnWhite} href="/contact">
-                Discuss your project
+              <a className={btnWhite} href="/projects">
+                Explore Our Projects
               </a>
-              <a className={btnOutlineOnDark} href="/projects">
-                See the work
+              <a className={btnOutlineOnDark} href="/contact#enquiry">
+                Contact Our Team
               </a>
             </>
           }
         />
 
-        <section className={sectionLight}>
+        <section className={sectionLight} aria-labelledby="services-title">
           <div className={container}>
             <div className={`${sectionHead} mb-8 max-w-165 sm:mb-11`}>
               <p className={eyebrow}>What we do</p>
-              <h2 className={titleLg}>Choose the discipline you need</h2>
-              <p className={bodyCopy}>
-                Each of these can be engaged on its own, or together as a single appointment from
-                acquisition to asset management.
-              </p>
+              <h2 className={titleLg} id="services-title">
+                Explore Our Services
+              </h2>
             </div>
 
             {/*
@@ -98,7 +95,9 @@ export default async function Services() {
               1px gap over a grey ground would show a short last row's empty
               cells as a grey block, and the number of services is the console's.
             */}
-            <div className="reveal grid grid-cols-1 border-t border-l border-zinc-300 sm:grid-cols-2 md:grid-cols-3">
+            <div
+              className={`reveal grid grid-cols-1 border-t border-l border-zinc-300 sm:grid-cols-2 ${CARD_COLUMNS[services.length] ?? 'md:grid-cols-3'}`}
+            >
               {services.map((service) => (
                 <article
                   key={service.slug}
@@ -121,7 +120,9 @@ export default async function Services() {
                     className={`${uppercaseLink} mt-auto inline-flex min-h-target items-center self-start pt-2 text-[0.719rem]`}
                     href={serviceHref(service.slug)}
                   >
-                    {service.informational ? 'Read the position →' : 'Learn more →'}
+                    {service.informational
+                      ? 'Read the position →'
+                      : `${service.cardAction || 'Learn more'} →`}
                   </a>
                 </article>
               ))}
@@ -129,34 +130,32 @@ export default async function Services() {
           </div>
         </section>
 
-        <section className={sectionMuted} aria-labelledby="how-title">
+        <section className={sectionMuted} aria-labelledby="approach-title">
           <div className={container}>
-            <div className={sectionHead}>
-              <p className={eyebrow}>How it works</p>
-              <h2 className={titleMd} id="how-title">
-                Working with CoBuilt
+            <div className={`${sectionHead} mb-8 max-w-180 sm:mb-11`}>
+              <p className={eyebrow}>Integrated approach</p>
+              <h2 className={titleMd} id="approach-title">
+                One Integrated Approach. Lasting Value.
               </h2>
+              <p className={bodyCopy}>
+                Our four core services are connected by a shared commitment to creating and
+                preserving real estate value. Because we bring together land, investment, development
+                and management, we consider a property’s future performance, sustainability and
+                contribution to the community, not just its immediate potential.
+              </p>
             </div>
-            <ol className="mt-8 grid grid-cols-1 gap-7 sm:mt-11 sm:grid-cols-2 sm:gap-x-0 sm:gap-y-9 md:grid-cols-4 md:gap-0">
-              {STEPS.map(([number, title, body]) => (
-                <li
-                  key={number}
-                  className="flex flex-col gap-3.25 sm:border-r sm:border-zinc-300 sm:px-7 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0 sm:max-md:odd:pl-0 sm:max-md:even:border-r-0"
-                >
-                  <span className="font-mono text-[2rem] leading-none font-light text-rust">
-                    {number}
-                  </span>
-                  <h3 className={`${cardTitle} tracking-[0.16em]`}>{title}</h3>
-                  <p className={cardBody}>{body}</p>
-                </li>
-              ))}
-            </ol>
+            <ProcessGraphic steps={LIFECYCLE} caption="One shared commitment: lasting real estate value" />
           </div>
         </section>
 
         <CtaBand
-          title="Tell us what you are trying to build"
-          body={`Send the site, the brief or the problem. We will tell you which of the ${count.toLowerCase()} you actually need — including when the answer is none of them yet.`}
+          title="Let’s Build Something That Lasts."
+          body="Whether you are looking for an exceptional property, a development partnership, help unlocking your land or better performance from an existing asset, we would welcome the chance to discuss your objectives."
+          actions={[
+            { label: 'Explore Our Projects', href: '/projects' },
+            { label: 'Partner With Us', href: '/contact?type=partnership#enquiry' },
+            { label: 'Contact Our Team', href: '/contact#enquiry' },
+          ]}
           notice
         />
       </main>

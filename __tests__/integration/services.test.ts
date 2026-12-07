@@ -3,13 +3,14 @@ import { callRoute } from '../setup/helpers';
 import { pool, query, queryOne } from '@/lib/db';
 import * as services from '@/lib/repositories/services';
 import { createServiceBody } from '@/lib/schemas/services';
+import { EMPTY_SERVICE_PAGE, servicePageOf } from '@/lib/servicePage';
 import publicList from '../../pages/api/services/index';
 import publicDetail from '../../pages/api/services/[slug]';
 import adminList from '../../pages/api/admin/services/index';
 import adminItem from '../../pages/api/admin/services/[serviceId]/index';
 import adminProjects from '../../pages/api/admin/services/[serviceId]/projects';
 import adminReorder from '../../pages/api/admin/services/reorder';
-import { SERVICES } from '../../app/services/services';
+import { SERVICES, SERVICE_SEO } from '../../app/services/services';
 import { loadServiceCards, loadServicePage } from '../../app/services/load-services';
 
 /** The account the test bearer tokens carry (setup/helpers.ts), so audit rows can reference it. */
@@ -25,8 +26,8 @@ describeWithDatabase('services', () => {
   });
 
   describe('migration seed', () => {
-    // Runs before anything truncates: these are the rows 0015 inserted.
-    it('holds the six static services verbatim, published, in their original order', async () => {
+    // Runs before anything truncates: these are the rows 0015 and 0023 left.
+    it('publishes the four services verbatim, in order, and unpublishes the earlier six', async () => {
       const published = await services.listPublished();
       expect(published.map((s) => s.slug)).toEqual(SERVICES.map((s) => s.slug));
 
@@ -42,24 +43,33 @@ describeWithDatabase('services', () => {
           deliverables: expected.deliverables,
           suitedTo: expected.suitedTo,
           informational: expected.informational ?? false,
-          process: [],
-          benefits: [],
+          process: expected.process,
+          benefits: expected.benefits,
+          seo: SERVICE_SEO[expected.slug],
+          page: expected.page,
         });
       }
+
+      const earlier = await query<{ slug: string; published: boolean }>(
+        `SELECT slug, published FROM services WHERE slug IN ('construction-management', 'property-investment')`,
+      );
+      expect(earlier.rows).toHaveLength(2);
+      expect(earlier.rows.every((row) => !row.published)).toBe(true);
     });
 
     it('renders the service pages from the database exactly as from the static copy', async () => {
-      const page = await loadServicePage('property-investment');
-      const fallback = SERVICES.find((s) => s.slug === 'property-investment')!;
+      const fallback = SERVICES.find((s) => s.slug === 'real-estate-investment')!;
+      const page = await loadServicePage('real-estate-investment');
       expect(page?.service).toEqual({
         ...fallback,
-        process: [],
-        benefits: [],
-        metaTitle: null,
-        metaDescription: null,
+        informational: false,
+        ...SERVICE_SEO['real-estate-investment'],
       });
-      expect(page?.others.map((s) => s.slug)).toEqual(
-        SERVICES.filter((s) => s.slug !== 'property-investment').map((s) => s.slug),
+      expect(page?.others.map((s) => [s.slug, s.relatedSummary])).toEqual(
+        SERVICES.filter((s) => s.slug !== 'real-estate-investment').map((s) => [
+          s.slug,
+          s.page.relatedSummary,
+        ]),
       );
     });
   });
@@ -112,10 +122,10 @@ describeWithDatabase('services', () => {
         const created = await services.create(input());
         const updated = await services.update(created.id, {
           process: [
-            { title: 'Brief', body: 'We agree what the study must answer.' },
-            { title: 'Report', body: '' },
+            { title: 'Brief', caption: 'The question', body: 'We agree what the study must answer.' },
+            { title: 'Report', caption: '', body: '' },
           ],
-          benefits: [{ title: 'A clear no', body: 'Before money is spent.' }],
+          benefits: [{ title: 'A clear no', caption: '', body: 'Before money is spent.' }],
           metaTitle: 'Feasibility studies in Lagos',
         });
 
@@ -123,13 +133,27 @@ describeWithDatabase('services', () => {
           title: 'Feasibility Studies',
           summary: created.summary,
           process: [
-            { title: 'Brief', body: 'We agree what the study must answer.' },
-            { title: 'Report', body: '' },
+            { title: 'Brief', caption: 'The question', body: 'We agree what the study must answer.' },
+            { title: 'Report', caption: '', body: '' },
           ],
-          benefits: [{ title: 'A clear no', body: 'Before money is spent.' }],
+          benefits: [{ title: 'A clear no', caption: '', body: 'Before money is spent.' }],
           seo: { metaTitle: 'Feasibility studies in Lagos', metaDescription: null },
         });
         expect(await services.update('00000000-0000-4000-8000-00000000dead', { title: 'Nope' })).toBeNull();
+      });
+
+      it('round-trips the page wording, and a new service starts with the standard wording', async () => {
+        const created = await services.create(input());
+        expect(created.page).toEqual(EMPTY_SERVICE_PAGE);
+
+        const page = servicePageOf({
+          headline: 'Whether it stacks up',
+          heroActions: [{ label: 'Partner With Us', href: '/contact?type=partnership#enquiry' }],
+          processCaption: 'Answered in writing',
+        });
+        const updated = await services.update(created.id, { page });
+        expect(updated?.page).toEqual(page);
+        expect((await services.update(created.id, { title: 'Feasibility' }))?.page).toEqual(page);
       });
 
       it('reorders only when given every service exactly once', async () => {
@@ -229,6 +253,18 @@ describeWithDatabase('services', () => {
         });
         expect(badStep.status).toBe(422);
         expect(badStep.body.error.details[0].field).toBe('process.0.title');
+
+        const outsideLink = await callRoute(adminList, {
+          method: 'POST',
+          as: 'editor',
+          body: {
+            title: 'Valid title',
+            summary: 'Valid.',
+            page: { ctaActions: [{ label: 'Elsewhere', href: 'https://example.com' }] },
+          },
+        });
+        expect(outsideLink.status).toBe(422);
+        expect(outsideLink.body.error.details[0].field).toBe('page.ctaActions.0.href');
       });
 
       it('creates, publishes and audits a service', async () => {
@@ -388,12 +424,13 @@ describeWithDatabase('services', () => {
         expect(await loadServicePage('real-estate-development')).toBeNull();
       });
 
-      it('fall back to the built-in six, rather than failing, when the query fails', async () => {
+      it('fall back to the built-in four, rather than failing, when the query fails', async () => {
         await query('ALTER TABLE services RENAME TO services_unavailable');
         try {
           expect((await loadServiceCards()).map((s) => s.slug)).toEqual(SERVICES.map((s) => s.slug));
-          const page = await loadServicePage('construction-management');
-          expect(page?.service.title).toBe('Construction Management');
+          const page = await loadServicePage('land-development');
+          expect(page?.service.title).toBe('Land Acquisition, Land Banking & Land Development');
+          expect(page?.service.page.headline).toBe('Unlocking the Potential of Land.');
           expect(page?.caseStudies).toEqual([]);
           expect(await loadServicePage('no-such-service')).toBeNull();
         } finally {
