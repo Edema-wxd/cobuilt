@@ -92,7 +92,12 @@ Uploaded through UploadThing's `newsImage` route: PNG, JPEG or WebP, up to
 
 Migration `0024_news_blueprint.sql` adds the blueprint columns to
 `news_articles`, the slug history table, the image table and the
-`ever_published` trigger. Run it in production with:
+`ever_published` trigger.
+
+To run migrations in production from GitHub: Actions, "Migrate production
+database", Run workflow. Pick `status` to see what is pending, `up` to apply
+it. It reads the repository secret `PRODUCTION_DATABASE_URL` (the unpooled
+connection string). Or run it from your own machine:
 
 ```bash
 DATABASE_URL=<unpooled production URL> DATABASE_SSL=true npm run db:migrate
