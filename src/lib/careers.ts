@@ -1,5 +1,5 @@
 /**
- * Careers vocabulary (db/migrations/0022): vacancy types, work patterns,
+ * Careers vocabulary (db/migrations/0026): vacancy types, work patterns,
  * application statuses and the CV rules.
  *
  * No imports, so the public pages, the console's client code and the API

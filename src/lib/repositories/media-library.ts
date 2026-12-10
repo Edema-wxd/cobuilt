@@ -179,9 +179,13 @@ const NOT_SHOWN = [
   'refresh_tokens',
   'schema_migrations',
   'document_download_days',
+  // Applicants' personal data: never named on the media screen.
+  'job_applications',
+  'job_application_cvs',
 ];
 
 const TABLE_LABELS: Record<string, string> = {
+  vacancies: 'Vacancy',
   news_articles: 'News article',
   news_article_slugs: 'News article address',
   projects: 'Project',

@@ -259,7 +259,7 @@ function VacancyForm({
 
   async function remove(): Promise<void> {
     if (!vacancy) return;
-    if (!window.confirm(`Delete “${vacancy.title}”? This cannot be undone — unpublishing keeps it for later.`)) return;
+    if (!window.confirm(`Delete “${vacancy.title}”? This cannot be undone. Unpublishing keeps it for later.`)) return;
 
     setBusy(true);
     try {
@@ -530,7 +530,7 @@ function VacancyForm({
               {
                 published: true,
                 label: 'Published',
-                note: 'On the Careers page, taking applications, within a minute of saving — until the closing date.',
+                note: 'On the Careers page, taking applications, within a minute of saving, until the closing date.',
               },
             ].map((option) => (
               <label key={option.label} className={`${checkboxRow} items-start py-2.5`}>

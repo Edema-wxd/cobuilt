@@ -186,7 +186,7 @@ export default async function VacancyPage({ params }: PageProps) {
                 </p>
                 <p className="text-[0.906rem] leading-[1.7] text-zinc-700">
                   CoBuilt recruits on merit, and will make reasonable adjustments at any stage of the
-                  process — tell us what you need in your note.
+                  process. Tell us what you need in your note.
                 </p>
                 <p className="text-[0.906rem] leading-[1.7] text-zinc-700 [&_a]:text-rust-hover [&_a]:underline">
                   Your application and CV are seen only by the people hiring for this role, and are deleted

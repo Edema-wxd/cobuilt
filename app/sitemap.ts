@@ -3,7 +3,7 @@ import { SERVICES } from './services/services';
 import { SITE_ORIGIN } from '@/lib/news/site';
 
 /**
- * `/sitemap.xml`. The fixed pages always; projects and news articles from the
+ * `/sitemap.xml`. The fixed pages always; projects, open vacancies and news articles from the
  * database per request. When the database cannot be read, the fixed entries
  * are served on their own rather than an error. Articles that are hidden from
  * search, or that first appeared elsewhere, are left out
@@ -49,6 +49,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const projects = await import('@/lib/repositories/projects');
     for (const slug of await projects.allPublishedSlugs()) {
       entries.push({ url: `${SITE_ORIGIN}/projects/${slug}`, changeFrequency: 'weekly', priority: 0.8 });
+    }
+  } catch {
+    // The fixed entries are still served.
+  }
+
+  try {
+    // Open vacancies only: a closed one stays readable but is not offered to search.
+    const vacancies = await import('@/lib/repositories/vacancies');
+    for (const vacancy of await vacancies.listOpen()) {
+      entries.push({ url: `${SITE_ORIGIN}/careers/${vacancy.slug}`, changeFrequency: 'weekly', priority: 0.5 });
     }
   } catch {
     // The fixed entries are still served.

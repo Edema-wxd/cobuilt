@@ -42,7 +42,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: 'Working at CoBuilt',
   description:
-    'Careers at CoBuilt Investment Partners — current vacancies, graduate opportunities and internships, how we work, the disciplines we hire into, and how to apply online.',
+    'Careers at CoBuilt Investment Partners: current vacancies, graduate opportunities and internships, how we work, the disciplines we hire into, and how to apply online.',
 };
 
 /** The standing roles, listed first in this order. */
@@ -119,7 +119,7 @@ export default async function Careers() {
 
             {data.kind === 'unavailable' ? (
               <Note title="Vacancies could not be loaded">
-                This is on our side. Try again in a minute — or send a speculative application below,
+                This is on our side. Try again in a minute, or send a speculative application below,
                 which reaches the same people.
               </Note>
             ) : groups.length === 0 ? (
@@ -235,7 +235,7 @@ export default async function Careers() {
                 <p className="text-[0.906rem] leading-[1.7] text-zinc-700">
                   CoBuilt Investment Partners recruits on merit. We do not discriminate on the basis of
                   gender, ethnicity, religion, age, disability or state of origin, and we will make
-                  reasonable adjustments at any stage of the process — tell us what you need.
+                  reasonable adjustments at any stage of the process. Tell us what you need.
                 </p>
               </div>
 
