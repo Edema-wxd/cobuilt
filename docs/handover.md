@@ -112,9 +112,11 @@ In order of importance:
    party, so it needs legal sign-off under the NDPA before `SENTRY_DSN` is set.
    Until then, Vercel's logs are the only record of errors, and the Hobby plan
    keeps them for one hour.
-5. **Vercel plan.** The project is on Hobby. Vercel's terms limit Hobby to
-   personal, non-commercial use, and it keeps logs for an hour. A business
-   site should move to Pro.
+5. **Vercel plan: staying on Hobby (free), decided December 2026.** What
+   that means: server logs are kept for one hour, so Sentry (item 4) is the
+   only lasting record of errors; and Vercel's terms describe Hobby as for
+   personal, non-commercial use, so revisit this if Vercel raises it or the
+   site needs Pro features.
 6. **Old branches.** Delete these on GitHub (Code, Branches); their useful
    work is already on `main`: `claude/cobuilt-backend-spec-bph5wr`,
    `claude/dazzling-mendel-357ar2`, `claude/gracious-sagan-r0d3d9`,
