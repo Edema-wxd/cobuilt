@@ -173,6 +173,8 @@ Only PostgreSQL is a hard dependency. Everything else fails soft, and
 
 ## Documentation
 
+- [`docs/handover.md`](docs/handover.md): start here. What runs where, how to look
+  after it, and what is still open
 - [`docs/openapi.yaml`](docs/openapi.yaml) — the API contract
 - [`docs/cms-sync.md`](docs/cms-sync.md) — how CMS content reaches PostgreSQL
 - [`docs/deployment.md`](docs/deployment.md) — infrastructure and deploy process
