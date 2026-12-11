@@ -47,10 +47,38 @@ export function isRedisReady(): boolean {
   return redis.status === 'ready';
 }
 
-export async function checkRedis(): Promise<boolean> {
-  if (!isRedisReady()) return false;
+/** How long the health check waits for a connection still being opened. */
+export const READY_WAIT_MS = 1_000;
+
+/**
+ * Resolves true once the client is ready, false if it is not within
+ * `timeoutMs`. A serverless instance opens its connection when it starts, so
+ * the first request it serves can arrive while the socket is still connecting;
+ * without this wait the health check reported such a cold start as Redis down.
+ */
+export function waitUntilReady(client: Redis, timeoutMs: number): Promise<boolean> {
+  if (client.status === 'ready') return Promise.resolve(true);
+  // 'wait' never connects on its own (lazyConnect, tests); 'end' is closed for good.
+  if (client.status === 'wait' || client.status === 'end') return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const done = (ready: boolean) => {
+      clearTimeout(timer);
+      client.off('ready', onReady);
+      client.off('end', onEnd);
+      resolve(ready);
+    };
+    const onReady = () => done(true);
+    const onEnd = () => done(false);
+    const timer = setTimeout(() => done(false), timeoutMs);
+    client.once('ready', onReady);
+    client.once('end', onEnd);
+  });
+}
+
+export async function checkRedis(client: Redis = redis): Promise<boolean> {
+  if (!(await waitUntilReady(client, READY_WAIT_MS))) return false;
   try {
-    return (await redis.ping()) === 'PONG';
+    return (await client.ping()) === 'PONG';
   } catch {
     return false;
   }
