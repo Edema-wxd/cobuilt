@@ -73,9 +73,9 @@ export default tseslint.config(
   },
 
   {
-    // Config files sit outside tsconfig's program, so type-aware rules cannot
-    // run on them.
-    files: ['*.mjs', '*.js'],
+    // Config files and plain-JS build scripts sit outside tsconfig's program,
+    // so type-aware rules cannot run on them.
+    files: ['*.mjs', '*.js', 'scripts/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
   },
 );

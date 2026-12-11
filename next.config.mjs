@@ -58,6 +58,15 @@ const nextConfig = {
   // Server-only packages must not be traced into the edge/client bundles.
   serverExternalPackages: ['pg', 'ioredis', 'bullmq', 'winston', '@sentry/node'],
   /**
+   * Emit source maps for the server bundles, so `npm run build` can upload
+   * them to Sentry and server errors show the original source lines
+   * (scripts/upload-sourcemaps.mjs). They stay on the server; nothing is
+   * served to browsers.
+   */
+  experimental: {
+    serverSourceMaps: true,
+  },
+  /**
    * `next/image` resizes the gallery's photographs (docs/decisions.md §2.24):
    * files on this site, and files stored with UploadThing. Any other host an
    * editor links to is shown unoptimised (`isOptimisableImage` in
