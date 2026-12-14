@@ -234,3 +234,11 @@ performance work.
 
 Sentry is wired via `SENTRY_DSN`. It is a third-party processor: §11 requires
 legal review before enabling it in production.
+
+Server stack traces in Sentry show the original source lines because
+`npm run build` uploads the server bundles' source maps after `next build`
+(`scripts/upload-sourcemaps.mjs`, organization `varyn`, project `cobuilt`). The
+upload runs only when `SENTRY_AUTH_TOKEN` is set at build time, and a failed
+upload never fails the build: if traces show `.next/server/...` frames again,
+check that the token is still valid and read the build log's "Sentry source
+maps" lines. The uploaded files include the server source code.
